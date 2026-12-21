@@ -57,45 +57,31 @@ struct Surface: ViewModifier {
     @Environment(\.colorScheme) var scheme
     func body(content:Content) -> some View {
         let shape = RoundedRectangle(cornerRadius:18,style:.continuous)
-        content.padding(.horizontal,18).padding(.vertical,15)
+        content.padding(.horizontal,20).padding(.vertical,18)
             .background(scheme == .dark ? Color(white:0.155) : Color.white,in:shape)
             .overlay(shape.strokeBorder(Color.primary.opacity(0.055)))
             .shadow(color:.black.opacity(0.035),radius:3,y:2)
     }
 }
-struct Brand: View {
-    var body: some View {
-        HStack(spacing:2.4) {
-            ForEach([7,14,20,12,6].indices,id:\.self) { i in
-                Capsule().fill(Color.sea).frame(width:2.8,height:[7,14,20,12,6][i])
-            }
-        }.accessibilityHidden(true)
-    }
-}
-
 struct Panel: View {
     @ObservedObject var r: Receiver
     @Environment(\.colorScheme) var scheme
     @State private var settings = false
     var body: some View {
         VStack(spacing:0) {
-            ZStack {
-                HStack(spacing:7) {
-                    Brand()
-                    Text("TypeBye").font(.system(size:16,weight:.bold,design:.rounded))
-                }
-                HStack {
-                    Spacer()
-                    Button { settings.toggle() } label: {
-                        Image(systemName:"gearshape").font(.system(size:16,weight:.medium))
-                            .foregroundStyle(.secondary).frame(width:30,height:30).contentShape(Circle())
-                    }.buttonStyle(.plain).help("设置").accessibilityLabel("设置")
-                        .popover(isPresented:$settings,arrowEdge:.bottom) {
-                            Preferences(r:r,input:r.localInput)
-                        }
-                }
-            }.frame(height:46)
-            VStack(spacing:12) {
+            HStack {
+                Text("TypeBye").font(.system(size:20,weight:.bold,design:.rounded))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { settings.toggle() } label: {
+                    Image(systemName:"gearshape").font(.system(size:16,weight:.medium))
+                        .foregroundStyle(.secondary).frame(width:30,height:30).contentShape(Circle())
+                }.buttonStyle(.plain).help("设置").accessibilityLabel("设置")
+                    .popover(isPresented:$settings,arrowEdge:.bottom) {
+                        Preferences(r:r,input:r.localInput)
+                    }
+            }.frame(height:50)
+            VStack(spacing:16) {
                 SignalPanel(r:r,storage:r.storage)
                 SpeechPanel(r:r,input:r.localInput)
                 StoragePanel(storage:r.storage,archive:r.archive)
@@ -114,8 +100,9 @@ struct Panel: View {
                     Text("保留的录音可能同步至飞书")
                 }
             }.font(.system(size:11.5,weight:.medium)).foregroundStyle(.secondary)
-                .padding(.horizontal,5).frame(height:40)
-        }.padding(.horizontal,16).padding(.bottom,2).frame(width:454)
+                .padding(.horizontal,3).frame(height:44)
+        }.padding(.horizontal,20).padding(.bottom,2).frame(width:488)
+        .fixedSize(horizontal:false,vertical:true)
         .background((scheme == .dark ? Color(white:0.095) : Color(red:0.951,green:0.961,blue:0.965)).ignoresSafeArea())
         .tint(.sea)
         .onReceive(Timer.publish(every:2,on:.main,in:.common).autoconnect()) { _ in

@@ -8,9 +8,19 @@ import Combine
 import AppKit
 
 struct Candidate: Identifiable {
-    let device: CBPeripheral
-    let label: String
-    var id: UUID { device.identifier }
+    let id: UUID
+    let name: String
+    let suffix: String
+    let signal: String
+    var label: String { "\(name) · \(suffix) · \(signal)" }
+
+    static func prompt(count:Int) -> String {
+        switch count {
+        case 0: return "未找到录音豆。若手机占用连接，请先断开再搜索。"
+        case 1: return "请核对设备尾号后连接"
+        default: return "找到 \(count) 台，请选择自己的录音豆"
+        }
+    }
 }
 
 enum Meter {
@@ -56,6 +66,7 @@ private final class AudioPipe: @unchecked Sendable {
 @MainActor
 final class Receiver: ObservableObject {
     @Published var candidates = [Candidate]()
+    private var peripherals = [UUID: CBPeripheral]()
     @Published var selected: UUID?
     @Published var busy = false
     @Published var connected = false
@@ -183,8 +194,9 @@ final class Receiver: ObservableObject {
         defer { busy = false }
         selected = nil
         candidates = []
+        peripherals.removeAll()
         noBluetooth = false
-        tip = "请允许蓝牙访问，正在查找附近的录音豆…"
+        tip = "请允许蓝牙访问，并将录音豆放在 Mac 旁。"
         errorNote = false
         let l = Link()
         link = l
@@ -196,23 +208,27 @@ final class Receiver: ObservableObject {
             for found in nearby where Meter.matches(found.name, service: found.serviceMatch) {
                 let label = found.name.isEmpty ? "录音豆" : String(found.name.prefix(32))
                 let suffix = found.mac?.replacingOccurrences(of: ":", with: "").suffix(4) ?? found.peripheral.identifier.uuidString.suffix(4)
-                matches.append(Candidate(device: found.peripheral, label: "\(label) · \(suffix) · \(found.rssi) dBm"))
+                let id = found.peripheral.identifier
+                peripherals[id] = found.peripheral
+                matches.append(Candidate(id:id, name:label, suffix:String(suffix), signal:"\(found.rssi) dBm"))
             }
             for p in l.retrieveConnected() where !matches.contains(where: { $0.id == p.identifier }) {
-                matches.append(Candidate(device:p, label:"\(p.name ?? "录音豆") · \(p.identifier.uuidString.suffix(4)) · 系统已连接"))
+                peripherals[p.identifier] = p
+                matches.append(Candidate(id:p.identifier, name:p.name ?? "录音豆",
+                                         suffix:String(p.identifier.uuidString.suffix(4)), signal:"系统已连接"))
             }
             candidates = matches
             if matches.count == 1 { selected = matches[0].id }
-            tip = matches.isEmpty ? "未找到录音豆。若手机飞书已连接，暂时断开手机蓝牙后重新搜索，无需解绑。" : "确认是自己的录音豆后再连接。若有多台，请靠近目标设备并核对名称和信号。"
+            tip = Candidate.prompt(count:matches.count)
         } catch {
             errorNote = true
             noBluetooth = true
-            tip = "请确认 Mac 蓝牙已开启，并在「隐私与安全性 → 蓝牙」中允许 TypeBye 访问。"
+            tip = "请开启 Mac 蓝牙，并允许 TypeBye 访问。"
         }
     }
 
     func connect() async {
-        guard !busy, !connected, let l = link, let choice = candidates.first(where: { $0.id == selected }) else { return }
+        guard !busy, !connected, let l = link, let selected, let device = peripherals[selected] else { return }
         busy = true
         defer { busy = false }
         generation = UUID()
@@ -230,7 +246,7 @@ final class Receiver: ObservableObject {
             }
         }
         do {
-            try await l.connect(choice.device, timeout: 15, scanAssist: true)
+            try await l.connect(device, timeout: 15, scanAssist: true)
             _ = await l.waitForWriteLimit(timeout: 2)
             guard token == generation else { return }
             let s = D3200Session(link: l)
@@ -239,7 +255,7 @@ final class Receiver: ObservableObject {
             guard token == generation else { return }
             firmware = info?.firmware ?? ""
             battery = info?.micBattery
-            name = String((choice.device.name ?? "安克 AI 录音豆").prefix(24))
+            name = String((device.name ?? "安克 AI 录音豆").prefix(24))
             if let status = s.authResult, status != .ok {
                 disconnect("设备未通过绑定认证。请保留飞书绑定，勿重置设备。")
                 errorNote = true
@@ -404,6 +420,7 @@ final class Receiver: ObservableObject {
         connected = false
         selected = nil
         candidates = []
+        peripherals.removeAll()
         firmware = ""
         battery = nil
         name = "安克 AI 录音豆"

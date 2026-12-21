@@ -40,6 +40,35 @@ private enum SimError: Error { case fail }
 }
 import SwiftUI
 
+@MainActor @Test func pairingCardKeepsRoomForControls() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let r = Receiver(archiveDirectory:dir,previewEngine:.qwen)
+    func size() throws -> CGSize {
+        let card = SignalPanel(r:r,storage:r.storage).frame(width:448)
+        let image = try #require(ImageRenderer(content:card).cgImage)
+        return CGSize(width:image.width,height:image.height)
+    }
+    let search = try size()
+    r.candidates = [Candidate(id:UUID(),name:"录音豆",suffix:"A026",signal:"-53 dBm")]
+    r.selected = r.candidates.first?.id
+    r.tip = Candidate.prompt(count:1)
+    let single = try size()
+    #expect(single == search)
+    #expect(single.height >= 145)
+    r.candidates.append(Candidate(id:UUID(),name:String(repeating:"很长的名称",count:5),suffix:"B081",signal:"系统已连接"))
+    r.tip = Candidate.prompt(count:2)
+    r.selected = nil
+    #expect(try size() == single)
+    r.selected = r.candidates.last?.id
+    #expect(try size() == single)
+    r.candidates = []
+    r.selected = nil
+    r.tip = String(repeating:"请检查录音豆和这台电脑的连接状态。",count:5)
+    let longMessage = try size()
+    #expect(longMessage.width == single.width)
+    #expect(longMessage.height > single.height)
+}
+
 @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"] != nil))
 func renderPreview() async throws {
     let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"]!)
@@ -58,7 +87,28 @@ func renderPreview() async throws {
         let data = try #require(bitmap.representation(using:.png,properties:[:]))
         try data.write(to:directory.appendingPathComponent(name+".png"))
     }
+    try render("search")
+    let sampleBean = Candidate(id:UUID(),name:"录音豆",suffix:"A026",signal:"-53 dBm")
+    r.candidates = [sampleBean]
+    r.selected = sampleBean.id
+    r.tip = Candidate.prompt(count:1)
     try render("pair")
+    try render("pair-dark",dark:true)
+    r.candidates.append(Candidate(id:UUID(),name:"soundcore Work · 一台名称很长的录音豆",suffix:"B081",signal:"系统已连接"))
+    r.selected = nil
+    r.tip = Candidate.prompt(count:2)
+    try render("multiple")
+    r.selected = r.candidates.last?.id
+    try render("long-name")
+    r.candidates = []
+    r.selected = nil
+    r.noBluetooth = true
+    r.errorNote = true
+    r.tip = "请开启 Mac 蓝牙，并允许 TypeBye 访问。"
+    try render("permission")
+    r.noBluetooth = false
+    r.errorNote = false
+    r.tip = ""
     r.connected = true
     let fake=MacArchive(dir:archiveDir,device:"sim")
     _=try fake.update([sample],automatic:true)

@@ -59,7 +59,7 @@ struct SignalPanel: View {
         if storage.inRecording {return "已有录音 · 未接管"}
         if r.connected {return "已连接"}
         if r.busy {return r.selected == nil ? "正在搜索" : "正在连接"}
-        return r.candidates.isEmpty ? "未连接" : "请选择设备"
+        return r.candidates.isEmpty ? "未连接" : r.tip
     }
     private var dot: Color {
         if r.errorNote || r.active || storage.inRecording { return Color(red:1,green:0.64,blue:0.32) }
@@ -78,8 +78,17 @@ struct SignalPanel: View {
                     }
                 }
             }
-            Spacer()
-            if r.busy {ProgressView().controlSize(.small).environment(\.colorScheme,.dark)}
+            Spacer(minLength:0)
+            if r.busy {
+                ProgressView().controlSize(.small).environment(\.colorScheme,.dark)
+            } else if !r.connected && (!r.candidates.isEmpty || r.noBluetooth) {
+                Button { Task { await r.scan() } } label: {
+                    Label("重新搜索",systemImage:"arrow.clockwise")
+                        .font(.system(size:12,weight:.medium))
+                        .foregroundStyle(.white.opacity(0.84)).frame(minHeight:30)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).fixedSize()
+            }
             if let b=r.battery {
                 HStack(spacing:6) {
                     Image(systemName: "battery.\(min(4,max(0,(b+12)/25))*25)percent")
@@ -113,42 +122,81 @@ struct SignalPanel: View {
             .frame(maxWidth:.infinity, minHeight:27, maxHeight:27, alignment:.center)
         }
     }
-    private var pairing: some View {
-        VStack(spacing:12) {
-            Text(r.tip).foregroundStyle(r.errorNote ? Color.orange : Color.white.opacity(0.8))
-                .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
-            if !r.candidates.isEmpty {
-                Picker("设备",selection:$r.selected) {
-                    Text("选择自己的录音豆").tag(nil as UUID?)
-                    ForEach(r.candidates) { c in Text(c.label).tag(c.id as UUID?) }
-                }.labelsHidden().frame(maxWidth:.infinity).disabled(r.busy)
+    private var choice: Candidate? { r.candidates.first { $0.id == r.selected } }
+    private var deviceLabel: some View {
+        HStack(spacing:8) {
+            if let choice {
+                Text(choice.name).lineLimit(1)
+                Text(verbatim:choice.suffix).monospacedDigit().fixedSize()
+                    .foregroundStyle(.white.opacity(0.90))
+                Spacer(minLength:0)
+                Text(choice.signal).font(.system(size:12)).monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.72)).fixedSize()
+            } else {
+                Text("选择录音豆")
+                Spacer(minLength:0)
             }
-            HStack(spacing:12) {
-                Button(r.candidates.isEmpty ? "搜索录音豆" : "重新搜索") {Task {await r.scan()}}
-                    .buttonStyle(.borderedProminent).tint(.sea).disabled(r.busy)
-                if !r.candidates.isEmpty {
-                    Button("连接所选设备") { Task { await r.connect() } }.disabled(r.busy || r.selected == nil)
-                }
+            if r.candidates.count > 1 {
+                Image(systemName:"chevron.up.chevron.down").font(.system(size:11,weight:.semibold))
+            }
+        }
+        .font(.system(size:13,weight:.medium)).foregroundStyle(.white)
+        .padding(.horizontal,14).frame(maxWidth:.infinity,minHeight:40)
+        .background(.white.opacity(0.09),in:RoundedRectangle(cornerRadius:11))
+        .overlay(RoundedRectangle(cornerRadius:11).strokeBorder(.white.opacity(0.12)))
+        .contentShape(Rectangle())
+        .accessibilityElement(children:.combine)
+        .accessibilityLabel(choice?.label ?? "选择录音豆")
+        .help(choice?.label ?? "请核对设备名称和尾号")
+    }
+    @ViewBuilder private var pairing: some View {
+        if r.candidates.isEmpty {
+            HStack(spacing:16) {
+                Text(r.tip).font(.system(size:13)).lineSpacing(3)
+                    .foregroundStyle(r.errorNote ? Color.orange : Color.white.opacity(0.83))
+                    .frame(maxWidth:.infinity,alignment:.leading).fixedSize(horizontal:false,vertical:true)
                 if r.noBluetooth {
-                    Button("蓝牙权限") {
+                    Button("蓝牙设置") {
                         if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") {
                             NSWorkspace.shared.open(url)
                         }
-                    }
+                    }.buttonStyle(PairingAction())
+                } else {
+                    Button(r.busy ? "搜索中…" : "搜索录音豆") { Task { await r.scan() } }
+                        .buttonStyle(PairingAction()).disabled(r.busy)
                 }
-            }.controlSize(.large)
-        }.environment(\.colorScheme,.dark).frame(minHeight:92)
+            }
+        } else {
+            HStack(spacing:12) {
+                if r.candidates.count == 1 {
+                    deviceLabel
+                } else {
+                    Menu {
+                        Picker("设备",selection:$r.selected) {
+                            Text("选择录音豆").tag(nil as UUID?)
+                            ForEach(r.candidates) { c in Text(c.label).tag(c.id as UUID?) }
+                        }.pickerStyle(.inline)
+                    } label: { deviceLabel }
+                    .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
+                    .disabled(r.busy).accessibilityLabel("选择录音豆")
+                    .accessibilityValue(choice?.label ?? "未选择")
+                }
+                Button(r.busy ? "连接中…" : "连接") { Task { await r.connect() } }
+                    .buttonStyle(PairingAction()).disabled(r.busy || choice == nil)
+            }
+        }
     }
     var body: some View {
-        VStack(alignment:.leading,spacing:10) {
+        VStack(alignment:.leading,spacing:r.connected ? 12 : 20) {
             heading
             if r.connected {
                 measures
                 if r.errorNote {Text(r.tip).font(.callout).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)}
             } else {
-                pairing.frame(maxWidth:.infinity)
+                pairing
             }
-        }.padding(.horizontal,19).padding(.top,15).padding(.bottom,12).foregroundStyle(.white)
+        }.padding(.horizontal,20).padding(.top,20).padding(.bottom,r.connected ? 17 : 20)
+            .fixedSize(horizontal:false,vertical:true).foregroundStyle(.white)
             .background {
                 ZStack {
                     LinearGradient(colors:[Color(red:0.075,green:0.18,blue:0.18),Color(red:0.045,green:0.10,blue:0.135)],
@@ -158,5 +206,18 @@ struct SignalPanel: View {
                 }.clipShape(RoundedRectangle(cornerRadius:20,style:.continuous))
             }
             .shadow(color:.black.opacity(0.09),radius:6,y:3)
+    }
+}
+
+private struct PairingAction: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration:Configuration) -> some View {
+        configuration.label
+            .font(.system(size:13,weight:.semibold)).lineLimit(1)
+            .padding(.horizontal,18).frame(minWidth:92,minHeight:40).fixedSize()
+            .foregroundStyle(enabled ? Color(red:0.03,green:0.18,blue:0.16) : Color.white.opacity(0.55))
+            .background(enabled ? Color.glow : Color.white.opacity(0.09),in:RoundedRectangle(cornerRadius:11))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .contentShape(Rectangle())
     }
 }
