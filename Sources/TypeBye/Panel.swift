@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 // TypeBye control panel.
 import AppKit
+import CoreText
 import SwiftUI
+
+enum Wordmark {
+    static let postScriptName = "YoungSerif-Regular"
+
+    static func load(in resources:URL) {
+        let url = resources.appendingPathComponent("Fonts/YoungSerif-Regular.ttf")
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+}
 
 @main
 struct TypeByeApp: App {
+    init() {
+        if let resources = Bundle.main.resourceURL { Wordmark.load(in:resources) }
+    }
     @StateObject private var receiver = Receiver()
     @AppStorage(InterfaceLanguage.key) private var language = InterfaceLanguage.chinese
     var body: some Scene {

@@ -37,3 +37,9 @@ This source distribution does not include BlackHole, Python, model
 weights or third-party inference packages. Local builds may use
 Qwen3-ASR, MLX, sherpa-onnx, pyannote segmentation and 3D-Speaker.
 See Worker/BUILD.md for sources. Their respective licenses apply.
+
+The TypeBye wordmark uses Young Serif by Bastien Sozeau.
+Copyright 2023 The Young Serif Project Authors
+(https://github.com/noirblancrouge/YoungSerif).
+The unmodified font is distributed under the SIL Open Font License 1.1.
+See Resources/Fonts/OFL.txt. Source: https://github.com/google/fonts/tree/main/ofl/youngserif

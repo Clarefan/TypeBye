@@ -99,7 +99,9 @@ final class Receiver: ObservableObject {
     private var runID = UUID()
     private var lastSignal: Date?
     private var stalled = false
-    private var awaitingStop = false
+    // Only this case can be resolved by starting a fresh recording.
+    @Published var awaitingStop = false
+    static let restartAdvice = "这段录音在连接前已开始。要用 Fn 听写，按一下侧键停录，等橙灯熄灭后再按一次开录。重开会分成两段，想保留完整录音可以继续录。"
 
     let storage = RecorderStorage()
     let archive: ArchiveModel
@@ -272,7 +274,7 @@ final class Receiver: ObservableObject {
             if engine == .qwen && enableFn { localInput.prepare() }
             awaitingStop = info?.recording == true
             if awaitingStop {
-                tip = "这段录音在连接前已开始，可以继续录。下一段请先连接，再按侧键录音，就能用 Fn 听写。"
+                tip = Self.restartAdvice
             } else {
                 tip = "单击录音豆侧键开始，再按一次结束。先用一句不含隐私的话测试。"
             }
@@ -422,6 +424,7 @@ final class Receiver: ObservableObject {
         link = nil
         session = nil
         connected = false
+        awaitingStop = false
         selected = nil
         candidates = []
         peripherals.removeAll()

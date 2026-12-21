@@ -68,7 +68,8 @@ extension InterfaceLanguage {
     static let strings: [String:(en:String,ja:String)] = [
         "Fn 需要授权": ("Fn needs access", "Fn の許可が必要です"),
         "音频接收异常 · 查看详情": ("Audio issue · Details", "音声受信エラー · 詳細"),
-        "连接前已开录 · 查看详情": ("Started before connection · Details", "接続前から録音中 · 詳細"),
+        "重开录音用 Fn": ("New take for Fn", "再録音で Fn 使用可"),
+        "按侧键停录，等橙灯灭后再按一次": ("Side button → light off → press again", "サイドボタン → 消灯後もう一度押す"),
         "%@ 可用": ("%@ free", "空き %@"),
         "BlackHole 输出异常 · 重新检测": ("BlackHole unavailable · Check again", "BlackHole 出力エラー · 再確認"),
         "Fn 单键听写": ("Fn dictation", "Fn キーで音声入力"),
@@ -238,7 +239,7 @@ extension InterfaceLanguage {
         "输出中": ("Active", "出力中"),
         "输出异常": ("Output error", "出力エラー"),
         "还没有本地录音": ("No recordings on this Mac yet", "Mac に保存された録音はありません"),
-        "这段录音在连接前已开始，可以继续录。下一段请先连接，再按侧键录音，就能用 Fn 听写。": ("Recording started before you connected. You can keep recording. To dictate with Fn, connect before starting your next recording.", "接続前から録音しているため、今回は音声入力を使えません。このまま録音を続けられます。次回は接続後に録音を始めると Fn が使えます。"),
+        "这段录音在连接前已开始。要用 Fn 听写，按一下侧键停录，等橙灯熄灭后再按一次开录。重开会分成两段，想保留完整录音可以继续录。": ("Recording began before you connected. For Fn dictation, press the side button to stop. Wait for the orange light to go out, then press again to start a new recording. Keep recording if you want one continuous file.", "接続前から録音しています。Fn で音声入力するには、サイドボタンで録音を停止し、オレンジのランプが消えたらもう一度押します。録音が2つに分かれるため、1つにまとめたい場合はそのまま録音を続けてください。"),
         "连接": ("Connect", "接続"),
         "连接中…": ("Connecting…", "接続中…"),
         "连接后在本机加载模型": ("The model loads when you connect", "接続するとモデルを読み込みます"),

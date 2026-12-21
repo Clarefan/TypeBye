@@ -134,6 +134,10 @@ import SwiftUI
 
 @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"] != nil))
 func renderPreview() async throws {
+    let resources = URL(fileURLWithPath:#filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+    Wordmark.load(in:resources)
+    #expect(NSFont(name:Wordmark.postScriptName,size:25)?.familyName == "Young Serif")
     let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"]!)
     let archiveDir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer {try? FileManager.default.removeItem(at:archiveDir)}
@@ -210,12 +214,14 @@ func renderPreview() async throws {
     #expect(heights["idle"] == heights["grant"])
     r.accessibility = true
     r.storage.started(500)
-    r.tip="这段录音在连接前已开始，可以继续录。下一段请先连接，再按侧键录音，就能用 Fn 听写。"
+    r.awaitingStop = true
+    r.tip=Receiver.restartAdvice
     for ui in [InterfaceLanguage.chinese,.english,.japanese] {
         try render("ongoing-"+ui.rawValue,ui:ui)
         #expect(heights["idle"] == heights["ongoing-"+ui.rawValue])
     }
     r.storage.stopped()
+    r.awaitingStop = false
     r.tip=""
     for ui in [InterfaceLanguage.english,.japanese] {
         try render("idle-"+ui.rawValue,ui:ui)

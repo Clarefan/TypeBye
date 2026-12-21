@@ -29,6 +29,8 @@ swift Diagnostics/Icon.swift "$stage/TypeBye.iconset"
 iconutil -c icns "$stage/TypeBye.iconset" -o "$app/Contents/Resources/TypeBye.icns"
 cp Info.plist "$app/Contents/"
 cp NOTICE LICENSE "$app/Contents/Resources/"
+mkdir -p "$app/Contents/Resources/Fonts"
+cp Resources/Fonts/YoungSerif-Regular.ttf Resources/Fonts/OFL.txt "$app/Contents/Resources/Fonts/"
 for locale in Resources/*.lproj; do
   plutil -lint "$locale/InfoPlist.strings"
   cp -R "$locale" "$app/Contents/Resources/"

@@ -36,8 +36,8 @@ struct DeckPanel: View {
 
     private var heading: some View {
         HStack(spacing:10) {
-            Text("TypeBye").font(.system(size:26,weight:.heavy))
-                .tracking(-1).accessibilityAddTraits(.isHeader)
+            Text("TypeBye").font(.custom(Wordmark.postScriptName,fixedSize:25))
+                .tracking(-0.1).foregroundStyle(Deck.ink).accessibilityAddTraits(.isHeader)
             Spacer(minLength:10)
             if let b = r.battery {
                 HStack(spacing:4) {
@@ -48,20 +48,26 @@ struct DeckPanel: View {
                     .accessibilityElement(children:.ignore).accessibilityLabel(ui("电量 %d%%",b))
             }
             Button {settings.toggle()} label: {
-                Image(systemName:"gearshape").font(.system(size:17,weight:.medium))
+                Image(systemName:"gearshape").font(.system(size:17,weight:.medium)).foregroundStyle(Deck.ink)
                     .frame(width:28,height:32).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel(ui("设置")).help(ui("设置"))
                 .popover(isPresented:$settings,arrowEdge:.bottom) {Preferences(r:r,input:input)}
-        }.foregroundStyle(Deck.ink).padding(.horizontal,23).frame(height:61)
+        }.padding(.horizontal,23).frame(height:61)
     }
 
     private var recordingLabel: String {
         ui(storage.inRecording ? "录音中" : r.errorNote ? "连接异常" : "已连接")
     }
 
+    private var needsNewRecording: Bool {
+        r.connected && storage.inRecording && r.awaitingStop && !r.active && !r.errorNote &&
+            r.enableFn && r.accessibility && (r.engine == .qwen || r.driver)
+    }
+
     private var actionLabel: String {
         ui(DeckAction.key(recording:storage.inRecording, enabled:r.enableFn, watching:r.watching,
-                          listening:input.recording, processing:input.processing, local:r.engine == .qwen))
+                          listening:input.recording, processing:input.processing, local:r.engine == .qwen,
+                          needsAccess:!r.accessibility, needsNewRecording:needsNewRecording))
     }
 
     private var readout: some View {
@@ -116,13 +122,13 @@ struct DeckPanel: View {
         if r.enableFn && r.active && r.framesSeen && !r.watching {
             return Status(text:ui(r.engine == .apple && !r.routed ? "系统听写需要 BlackHole 2ch" : "请检查 Fn 辅助功能授权"))
         }
+        if needsNewRecording {
+            return Status(text:ui("按侧键停录，等橙灯灭后再按一次"),full:ui(Receiver.restartAdvice))
+        }
         if let key = speechNotice, key != expiredNotice {
             return Status(text:ui(key))
         }
         if archive.problem {return Status(text:archive.detail(ui),action:.archive)}
-        if r.connected && storage.inRecording && !r.active {
-            return Status(text:ui("连接前已开录 · 查看详情"),full:r.tipText(ui))
-        }
         return Status(text:archive.detail(ui),action:.archive)
     }
 
@@ -142,17 +148,18 @@ struct DeckPanel: View {
                     .frame(width:6,height:6)
                 Text(item.text).lineLimit(1).minimumScaleFactor(0.92).truncationMode(.tail)
                     .foregroundStyle(attention ? Deck.rgb(0xffbd87) : Deck.type.opacity(0.86))
+                    .font(.system(size:12.5,weight:.medium)).monospacedDigit()
                     .underline(item.action == .authorize || item.action == .audio)
+                if item.action == .details && item.full != nil {
+                    Image(systemName:"chevron.right").font(.system(size:10,weight:.semibold))
+                        .foregroundStyle(Deck.rgb(0xffbd87)).accessibilityHidden(true)
+                }
             }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(item.full ?? item.text)
         .accessibilityLabel(item.text)
         .popover(item:$detail,arrowEdge:.bottom) { value in
-            VStack(alignment:.leading,spacing:12) {
-                Text(value.full ?? value.text).fixedSize(horizontal:false,vertical:true)
-                Divider()
-                Text(archive.detail(ui)).font(.callout).foregroundStyle(.secondary)
-            }.padding(16).frame(width:305)
+            DeckStatusDetail(message:value.full ?? value.text, backup:archive.detail(ui))
         }
         .task(id:speechNotice) {
             expiredNotice = nil
@@ -187,7 +194,8 @@ struct DeckPanel: View {
                 Button { capacity.toggle() } label: {
                     Text(storage.space.map { ui(storage.stale ? "上次剩余 %@" : "剩余 %@",$0.available) }
                          ?? ui(r.connected ? "容量未知" : "设备未连接"))
-                        .fixedSize()
+                        .foregroundStyle(Deck.type.opacity(0.86))
+                        .font(.system(size:12.5,weight:.medium)).monospacedDigit().fixedSize()
                 }.buttonStyle(.plain).help(ui("查看已用空间与容量"))
                     .popover(isPresented:$capacity,arrowEdge:.top) {
                         StoragePanel(storage:storage,archive:archive).frame(width:368).tint(.sea)
@@ -195,13 +203,45 @@ struct DeckPanel: View {
                 Spacer(minLength:0)
                 statusButton
             }
-            .foregroundStyle(Deck.type.opacity(0.86)).font(.system(size:12.5,weight:.medium)).monospacedDigit()
         }
         .padding(.horizontal,24).padding(.top,21).padding(.bottom,17)
         .frame(maxWidth:.infinity)
         .background { Rectangle().fill(Deck.face) }
     }
 
+}
+
+// The deck uses fixed ink colors. Popovers have their own opaque surface and
+// matching text colors, independent of the button or the material behind them.
+struct DeckStatusDetail: View {
+    @Environment(\.colorScheme) private var scheme
+    let message: String
+    let backup: String
+
+    var body: some View {
+        let dark = scheme == .dark
+        let ink = dark ? Deck.rgb(0xfffaf1) : Deck.rgb(0x1d201d)
+        let secondaryInk = dark ? Deck.rgb(0xdddcd4) : Deck.rgb(0x454942)
+        let paper = dark ? Deck.rgb(0x272826) : Deck.rgb(0xfcfaf6)
+        VStack(alignment:.leading,spacing:13) {
+            Text(message)
+                .font(.system(size:14,weight:.regular))
+                .lineSpacing(4)
+                .foregroundStyle(ink)
+            Rectangle().fill(ink.opacity(0.17)).frame(height:1)
+            HStack(alignment:.firstTextBaseline,spacing:8) {
+                Image(systemName:"internaldrive").accessibilityHidden(true)
+                Text(backup).monospacedDigit()
+            }
+            .font(.system(size:13,weight:.medium))
+            .foregroundStyle(secondaryInk)
+        }
+        .lineLimit(nil).multilineTextAlignment(.leading)
+        .padding(.horizontal,19).padding(.vertical,17)
+        .frame(width:342,alignment:.leading)
+        .fixedSize(horizontal:false,vertical:true)
+        .background(paper.ignoresSafeArea())
+    }
 }
 
 private struct DeckCounter: View {
@@ -267,11 +307,13 @@ private struct DeckKnob: View {
 // The hardware can record while the Mac receives audio and Fn captures a short phrase.
 enum DeckAction {
     static func key(recording:Bool, enabled:Bool, watching:Bool, listening:Bool,
-                    processing:Bool, local:Bool) -> String {
+                    processing:Bool, local:Bool, needsAccess:Bool = false, needsNewRecording:Bool = false) -> String {
         guard recording else {return "按侧键录音"}
         if processing {return "转写中"}
         if listening {return "按 Fn 结束"}
         guard enabled else {return "Fn 已关"}
+        if needsAccess {return "Fn 需要授权"}
+        if needsNewRecording {return "重开录音用 Fn"}
         guard watching else {return "Fn 暂不可用"}
         return local ? "按 Fn 听写" : "Fn 系统听写"
     }

@@ -2,6 +2,7 @@
 import Testing
 import Foundation
 import AVFoundation
+import SwiftUI
 @testable import TypeBye
 
 @Test func languagePreferences() {
@@ -34,6 +35,10 @@ import AVFoundation
     }
     #expect(label(false,false) == "按侧键录音")
     #expect(label(true,false) == "Fn 暂不可用")
+    #expect(DeckAction.key(recording:true,enabled:true,watching:false,listening:false,
+                           processing:false,local:true,needsNewRecording:true) == "重开录音用 Fn")
+    #expect(DeckAction.key(recording:true,enabled:true,watching:false,listening:false,
+                           processing:false,local:true,needsAccess:true,needsNewRecording:true) == "Fn 需要授权")
     #expect(label(true,true) == "按 Fn 听写")
     #expect(label(true,true,true) == "按 Fn 结束")
     #expect(label(true,true,false,true) == "转写中")
@@ -60,6 +65,53 @@ func languageSwitchOnOneWorker() async throws {
         for mode in [language,.automatic] {
             let text = try await runner.run(samples,language:mode)
             #expect(tokens.allSatisfy { text.lowercased().contains($0) })
+        }
+    }
+}
+
+
+@MainActor @Test func popoverContrast() throws {
+    // Match the original cream-on-cream failure, including the footer's inherited style.
+    for language in [InterfaceLanguage.chinese, .english, .japanese] {
+        for scheme in [ColorScheme.light, .dark] {
+            let message = language(Receiver.restartAdvice)
+            let summary = language("已备份 %d / %d 段",11,13) + " · " + language("自动同步")
+            let detail = DeckStatusDetail(message:message,backup:summary)
+                .foregroundStyle(Deck.type.opacity(0.86))
+                .font(.system(size:12.5,weight:.medium)).monospacedDigit()
+                .environment(\.colorScheme,scheme)
+            let renderer = ImageRenderer(content:detail)
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            let bitmap = NSBitmapImageRep(cgImage:image)
+            #expect(bitmap.pixelsWide == 684)
+            // Test the message and backup caption independently, skipping the icon and rule.
+            func brightness(_ x:Int, _ y:Int) throws -> Double {
+                let c = try #require(bitmap.colorAt(x:x,y:y)?.usingColorSpace(.sRGB))
+                func linear(_ v:CGFloat) -> Double {
+                    v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055,2.4)
+                }
+                return 0.2126*linear(c.redComponent) + 0.7152*linear(c.greenComponent) + 0.0722*linear(c.blueComponent)
+            }
+            let paper = try brightness(8,8)
+            #expect(scheme == .light ? paper > 0.85 : paper < 0.08)
+            let h = bitmap.pixelsHigh
+            for range in [30..<(h-102), (h-70)..<(h-26)] {
+                var darkOrLightInk = 0
+                for y in stride(from:range.lowerBound,to:range.upperBound,by:3) {
+                    for x in stride(from:92,to:640,by:3) {
+                        let ink = try brightness(x,y)
+                        let contrast = (max(ink,paper)+0.05)/(min(ink,paper)+0.05)
+                        if contrast >= 5 {darkOrLightInk += 1}
+                    }
+                }
+                #expect(darkOrLightInk > 30)
+            }
+            if let path=ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"] {
+                let name = "status-\(language.rawValue)-\(scheme == .light ? "light" : "dark").png"
+                let png = try #require(bitmap.representation(using:.png,properties:[:]))
+                try png.write(to:URL(fileURLWithPath:path).appendingPathComponent(name))
+            }
         }
     }
 }
