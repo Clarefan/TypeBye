@@ -1,0 +1,2 @@
+"NSBluetoothAlwaysUsageDescription" = "選択したレコーダーに接続し、サイドボタンを押すと音声を受信します。バックアップを有効にすると録音を読み取ります。";
+"NSBluetoothPeripheralUsageDescription" = "選択した Anker レコーダーに接続します。";

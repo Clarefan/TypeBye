@@ -1,6 +1,6 @@
 # TypeBye
 
-**Tap Fn, speak, tap again.** TypeBye turns a soundcore Work recorder (D3200) into a dictation device for your Mac. Record a meeting with the physical side button and choose later whether to transcribe it. The interface and default language model settings target Mandarin.
+**Tap Fn, speak, tap again.** TypeBye turns a soundcore Work recorder (D3200) into a dictation device for your Mac. Record a meeting with the physical side button and choose later whether to transcribe it. Use the gear icon to choose English, Japanese, Simplified Chinese or the system language. Qwen detects the spoken language by default. You can also choose Chinese, English or Japanese independently of the interface.
 
 [中文说明](../README.md) · [Build details](../Worker/BUILD.md) · [Transcription CLI](transcribe.md)
 
@@ -21,10 +21,10 @@ The default build runs Qwen3-ASR 0.6B on your Mac. It includes a separate transc
 
 1. Allow Bluetooth access, search for your recorder and select it. Disconnect any other app currently using the device. Firmware compatibility varies.
 2. For dictation, authorize Accessibility, connect first, then start the recorder using its side button. Focus an editable field, tap Fn, speak and tap Fn again within 120 seconds. Keep the same field focused. Qwen inserts the result without using the clipboard or submitting the text.
-3. For meetings, use just the side button. **The device continues recording between Fn taps.** Press the side button to stop and check that the orange light goes out. Disconnecting the app does not stop hardware recording.
+3. For meetings, use the side button. When the panel says “Fn to dictate”, you can dictate without interrupting the recording. Connect before starting the recording if you plan to dictate. **The device continues recording between Fn taps.** Press the side button to stop and check that the orange light goes out. Disconnecting the app does not stop hardware recording.
 4. For one-way backup, open the recording directory and enable automatic backup for your device. This copies existing and future recordings. Keep the computer awake and connected until the count is complete. Files are stored under `~/Library/Application Support/TypeBye/Recordings/` as ordinary Ogg Opus files. The time display uses China Standard Time (UTC+8).
 
-For a verified backup, run `dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe "/absolute/path/to/recording.opus" "$HOME/Documents/notes.md" --speakers`. Keep the original file next to its index. Use a new output path. Labels such as A and B are estimates within one recording. They do not identify people.
+For a verified backup, run `dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe "/absolute/path/to/recording.opus" "$HOME/Documents/notes.md" --speakers`. Add `--language en`, `--language ja` or `--language zh` to specify the spoken language. The default is `auto`. Keep the original file next to its index. Use a new output path. Labels such as A and B are estimates within one recording. They do not identify people.
 
 Ask participants for consent before recording. TypeBye does not upload recordings to Feishu. The official mobile app may sync recordings when it reconnects. System dictation and any app receiving the text have their own privacy settings.
 

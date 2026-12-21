@@ -1,0 +1,2 @@
+"NSBluetoothAlwaysUsageDescription" = "Connect to the recorder you choose, receive audio after you press the side button, and read recordings when you enable backup.";
+"NSBluetoothPeripheralUsageDescription" = "Connect to your selected Anker recorder.";

@@ -1,0 +1,2 @@
+"NSBluetoothAlwaysUsageDescription" = "连接你选择的录音豆，在按下侧键后接收声音，并在你启用备份后读取录音。";
+"NSBluetoothPeripheralUsageDescription" = "连接你选中的安克录音豆。";

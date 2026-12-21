@@ -2,6 +2,21 @@
 import Foundation
 import Darwin
 
+// The language byte follows the PCM byte count on our private pipe.
+// Keep these stable for saved preferences and in sync with Worker/qwen.py.
+enum SpeechLanguage: Int, CaseIterable, Sendable {
+    case automatic = 0, chinese = 1, english = 2, japanese = 3
+    init?(code: String) {
+        switch code {
+        case "auto": self = .automatic
+        case "zh": self = .chinese
+        case "en": self = .english
+        case "ja": self = .japanese
+        default: return nil
+        }
+    }
+}
+
 // A single serial queue owns the worker and its pipes. It never reads audio from the OS.
 final class QwenRunner: @unchecked Sendable {
     enum Failure: Error { case unavailable, invalid, noSpeech }
@@ -11,7 +26,10 @@ final class QwenRunner: @unchecked Sendable {
     private var writer: FileHandle?
     private var reader: FileHandle?
     private let directory: URL?
-    init(directory: URL? = Bundle.main.resourceURL?.appendingPathComponent("QwenRuntime")) {
+    private let defaultLanguage: SpeechLanguage
+    init(directory: URL? = Bundle.main.resourceURL?.appendingPathComponent("QwenRuntime"),
+         language: SpeechLanguage = .automatic) {
+        defaultLanguage = language
         self.directory = directory
     }
     private func stop() {
@@ -63,7 +81,7 @@ final class QwenRunner: @unchecked Sendable {
         guard try response().status == "ready" else {throw Failure.unavailable}
     }
     // A nil buffer preloads the model; audio is transferred on a second Fn or by the offline transcription tool.
-    func run(_ samples:[Float]? = nil) async throws -> String {
+    func run(_ samples:[Float]? = nil, language:SpeechLanguage? = nil) async throws -> String {
         try await withCheckedThrowingContinuation { c in
             queue.async {
                 do {
@@ -74,7 +92,9 @@ final class QwenRunner: @unchecked Sendable {
                     let deadline = self.timeout(child,seconds:50)
                     defer { deadline.cancel() }
                     var len = UInt32(samples.count * MemoryLayout<Float>.size).littleEndian
-                    try writer.write(contentsOf:withUnsafeBytes(of:&len){Data($0)})
+                    var header = withUnsafeBytes(of:&len) {Data($0)}
+                    header.append(UInt8((language ?? self.defaultLanguage).rawValue))
+                    try writer.write(contentsOf:header)
                     try samples.withUnsafeBytes { try writer.write(contentsOf:Data($0)) }
                     let reply = try self.response()
                     guard reply.status == "done" else {throw Failure.invalid}

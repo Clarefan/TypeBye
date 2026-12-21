@@ -2,11 +2,13 @@
 import SwiftUI
 
 struct SpeechPanel: View {
+    @Environment(\.interfaceLanguage) private var ui
     @ObservedObject var r: Receiver
     @ObservedObject var input: LocalInput
     @Environment(\.colorScheme) var scheme
     private var detail: String {
         if !r.enableFn {return "听写已关闭，仍可用作无线麦克风"}
+        if r.storage.inRecording && !r.active {return "当前录音无法听写。下一段请先连接，再按侧键录音。"}
         if r.engine == .apple && !r.notice.isEmpty {return r.notice}
         if r.engine == .qwen && r.connected && !["本地就绪","转写完成","连接后在本机加载模型"].contains(input.status) {
             return input.status
@@ -24,13 +26,13 @@ struct SpeechPanel: View {
                 Text("Fn").font(.system(size:12,weight:.semibold,design:.rounded))
                     .frame(width:25,height:19).foregroundStyle(Color.sea)
                     .overlay(RoundedRectangle(cornerRadius:5).strokeBorder(Color.sea,lineWidth:1.3))
-                Text("单键听写").font(.system(size:14,weight:.semibold))
+                Text(ui("单键听写")).font(.system(size:14,weight:.semibold))
                 if r.watching {
-                    Text(input.recording ? "听写中" : input.processing ? "转写中" : "已就绪")
+                    Text(ui(input.recording ? "听写中" : input.processing ? "转写中" : "已就绪"))
                         .font(.system(size:12,weight:.medium)).foregroundStyle(Color.sea)
                 }
                 Spacer()
-                Toggle("Fn 单键听写",isOn:$r.enableFn).labelsHidden().toggleStyle(BeanSwitch())
+                Toggle(ui("Fn 单键听写"),isOn:$r.enableFn).labelsHidden().toggleStyle(BeanSwitch())
             }
             if r.enableFn && r.hasLocalASR {
                 HStack(spacing:2) {
@@ -42,7 +44,7 @@ struct SpeechPanel: View {
                             HStack(spacing:7) {
                                 Image(systemName:engine == .qwen ? "waveform" : "apple.logo")
                                     .foregroundStyle(selected && engine == .qwen ? Color.sea : .primary)
-                                Text(engine.rawValue)
+                                Text(ui(engine.rawValue))
                             }.font(.system(size:13,weight:selected ? .semibold : .medium))
                                 .frame(maxWidth:.infinity).frame(height:30)
                                 .background {
@@ -53,21 +55,21 @@ struct SpeechPanel: View {
                                     }
                                 }.contentShape(Rectangle())
                         }.buttonStyle(.plain).foregroundStyle(selected ? Color.primary : .secondary)
-                            .accessibilityLabel(engine.rawValue).accessibilityAddTraits(selected ? .isSelected : [])
+                            .accessibilityLabel(ui(engine.rawValue)).accessibilityAddTraits(selected ? .isSelected : [])
                             .disabled(input.recording || input.processing)
                     }
                 }.padding(3).background(.primary.opacity(0.06),in:RoundedRectangle(cornerRadius:12,style:.continuous))
             }
             HStack(spacing:5) {
                 if r.enableFn && !r.accessibility {
-                    Text("单按 Fn 需要辅助功能权限")
+                    Text(ui("单按 Fn 需要辅助功能权限"))
                     Spacer()
-                    Button("打开授权…") { r.requestFn() }.buttonStyle(.link)
+                    Button(ui("打开授权…")) { r.requestFn() }.buttonStyle(.link)
                 } else {
-                    Text(detail).fixedSize(horizontal:false,vertical:true)
+                    Text(ui(detail)).fixedSize(horizontal:false,vertical:true)
                     Spacer(minLength:0)
                     if r.enableFn && r.engine == .qwen {
-                        Text("每段 ≤ 120 秒").monospacedDigit().fixedSize()
+                        Text(ui("每段 ≤ 120 秒")).monospacedDigit().fixedSize()
                     }
                 }
             }.font(.system(size:12)).foregroundStyle(.secondary).frame(minHeight:16)

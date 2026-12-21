@@ -6,9 +6,10 @@ import SwiftUI
 @main
 struct TypeByeApp: App {
     @StateObject private var receiver = Receiver()
+    @AppStorage(InterfaceLanguage.key) private var language = InterfaceLanguage.chinese
     var body: some Scene {
         Window("TypeBye", id: "main") {
-            Panel(r: receiver)
+            Panel(r: receiver).environment(\.interfaceLanguage,language.resolved)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     receiver.checkRoute()
                     receiver.refreshFn()
@@ -21,7 +22,7 @@ struct TypeByeApp: App {
         .windowResizability(.contentSize)
         .commands { CommandGroup(replacing: .newItem) {} }
         MenuBarExtra {
-            MenuControls(r: receiver)
+            MenuControls(r: receiver).environment(\.interfaceLanguage,language.resolved)
         } label: {
             Image(systemName: receiver.active ? "mic.fill" : receiver.connected ? "mic" : "mic.slash")
                 .accessibilityLabel("TypeBye")
@@ -30,22 +31,23 @@ struct TypeByeApp: App {
 }
 
 struct MenuControls: View {
+    @Environment(\.interfaceLanguage) private var ui
     @ObservedObject var r: Receiver
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Text(r.tip)
+        Text(r.tipText(ui))
         StorageMenu(storage:r.storage)
-        if r.watching {Text("Fn 单键听写已就绪 · " + r.engine.rawValue)}
-        if !r.notice.isEmpty {Text(r.notice)}
-        Toggle("Fn 单键听写",isOn:$r.enableFn)
-        Button("显示录音豆面板") {
+        if r.watching {Text(ui("Fn 就绪") + " · " + ui(r.engine.rawValue))}
+        if !r.notice.isEmpty {Text(ui(r.notice))}
+        Toggle(ui("Fn 单键听写"),isOn:$r.enableFn)
+        Button(ui("显示录音豆面板")) {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
-        if r.connected { Button("断开连接") { r.disconnect() } }
+        if r.connected { Button(ui("断开连接")) { r.disconnect() } }
         Divider()
-        if r.active { Text("退出前请按侧键结束设备录音") }
-        Button("退出 TypeBye") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        if r.storage.inRecording { Text(ui("退出前请按侧键结束设备录音")) }
+        Button(ui("退出 TypeBye")) { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
 
@@ -73,50 +75,63 @@ struct Panel: View {
 }
 
 struct Preferences: View {
+    @Environment(\.interfaceLanguage) private var ui
+    @AppStorage(InterfaceLanguage.key) private var language = InterfaceLanguage.chinese
     @ObservedObject var r: Receiver
     @ObservedObject var input: LocalInput
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
-                Text("设置").font(.headline)
+                Text(ui("设置")).font(.headline)
                 Spacer()
                 Text("TypeBye  " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")).foregroundStyle(.secondary).font(.caption)
             }
+            Picker(ui("界面语言"),selection:$language) {
+                ForEach(InterfaceLanguage.allCases,id:\.self) { value in
+                    Text(value == .system ? ui("跟随系统") : value.nativeName).tag(value)
+                }
+            }
             SpeechPanel(r:r,input:input)
             if r.engine == .qwen {
-                Picker("输入方式",selection:$input.delivery) {
-                    ForEach(TextDestination.Delivery.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                Picker(ui("听写语言"),selection:$input.language) {
+                    ForEach(SpeechLanguage.allCases,id:\.self) { value in
+                        Text(value.title(ui)).tag(value)
+                    }
+                }.disabled(input.recording || input.processing)
+                Picker(ui("输入方式"),selection:$input.delivery) {
+                    ForEach(TextDestination.Delivery.allCases,id:\.self) { Text(ui($0.rawValue)).tag($0) }
                 }.disabled(input.recording || input.processing)
             } else {
-                Picker("触发方式",selection:$r.route) {
-                    ForEach(DictationRoute.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                Text(ui("听写语言由 macOS 键盘设置管理")).font(.callout).foregroundStyle(.secondary)
+                Picker(ui("触发方式"),selection:$r.route) {
+                    ForEach(DictationRoute.allCases,id:\.self) { Text(ui($0.rawValue)).tag($0) }
                 }
             }
             HStack {
                 Text("BlackHole 2ch")
                 Spacer()
-                Text(r.routeError ? "输出异常" : r.routed ? "输出中" : r.driver ? "可用" : "未安装")
+                Text(ui(r.routeError ? "输出异常" : r.routed ? "输出中" : r.driver ? "可用" : "未安装"))
                     .foregroundStyle(.secondary)
-                Button { r.checkRoute() } label: {Image(systemName:"arrow.clockwise")}.help("重新检测虚拟声卡")
+                Button { r.checkRoute() } label: {Image(systemName:"arrow.clockwise")}.help(ui("重新检测虚拟声卡"))
             }
             if !r.driver {
-                SwiftUI.Link("获取虚拟声卡 ↗",destination:URL(string:"https://existential.audio/blackhole/")!)
+                SwiftUI.Link(ui("获取虚拟声卡 ↗"),destination:URL(string:"https://existential.audio/blackhole/")!)
             }
             if r.connected {
                 Divider()
                 HStack {
-                    Text(r.name)
+                    Text(ui.device(r.name))
                     Spacer()
-                    Text("固件 " + (r.firmware.isEmpty ? "未知" : r.firmware)).foregroundStyle(.secondary)
+                    Text(ui("固件 %@", r.firmware.isEmpty ? ui("未知") : r.firmware)).foregroundStyle(.secondary)
                 }
                 HStack {
-                    if r.storage.inRecording { Text("请用侧键停录").foregroundStyle(.secondary) }
+                    if r.storage.inRecording { Text(ui("请用侧键停录")).foregroundStyle(.secondary) }
                     Spacer()
-                    Button("断开连接") { r.disconnect() }
+                    Button(ui("断开连接")) { r.disconnect() }
                 }
             }
-            Text("录音豆保留原音，重连飞书后可能同步。").font(.callout).foregroundStyle(.secondary)
-        }.padding(18).frame(width:420).tint(.sea)
+            Text(ui("录音豆保留原音，重连飞书后可能同步。")).font(.callout).foregroundStyle(.secondary)
+        }.padding(18).frame(width:438).tint(.sea)
     }
 }
 

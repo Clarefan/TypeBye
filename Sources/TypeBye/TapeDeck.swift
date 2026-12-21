@@ -138,14 +138,71 @@ private struct TapeReel: View {
     }
 }
 
+// The ferrule and glass stay fixed. Only the light inside the lens changes.
+struct RecordingLamp: View {
+    let lit: Bool
+
+    private var lens: some View {
+        ZStack {
+            Circle().fill(RadialGradient(stops:lit ? [
+                .init(color:Deck.rgb(0xfff5b0),location:0),
+                .init(color:Deck.rgb(0xffcb5c),location:0.22),
+                .init(color:Deck.rgb(0xff7824),location:0.51),
+                .init(color:Deck.rgb(0xee3c09),location:0.75),
+                .init(color:Deck.rgb(0x982006),location:1)
+            ] : [
+                .init(color:Deck.rgb(0x71432c),location:0),
+                .init(color:Deck.rgb(0x4b271d),location:0.52),
+                .init(color:Deck.rgb(0x1b100d),location:1)
+            ],center:UnitPoint(x:0.49,y:0.56),startRadius:0,endRadius:6.4))
+            Circle().strokeBorder(LinearGradient(colors:[.black.opacity(0.52),.clear,
+                Deck.rgb(0xffc680).opacity(lit ? 0.92:0.42)],startPoint:.top,endPoint:.bottom),lineWidth:0.75)
+            // Window reflection curves with the dome, above the luminous core.
+            Ellipse().fill(LinearGradient(colors:[.white.opacity(lit ? 0.96:0.65),.white.opacity(0.04)],
+                                           startPoint:.top,endPoint:.bottom))
+                .frame(width:6.1,height:2.65).rotationEffect(.degrees(-24)).offset(x:-1.35,y:-3.2)
+            Circle().fill(.white.opacity(lit ? 0.98:0.82)).frame(width:1.35).offset(x:-3.55,y:-2.42)
+            Circle().trim(from:0.06,to:0.215)
+                .stroke(Deck.rgb(0xffefc2).opacity(lit ? 0.88:0.38),
+                        style:StrokeStyle(lineWidth:0.62,lineCap:.round))
+                .padding(1.1)
+        }.frame(width:12.3,height:12.3)
+    }
+
+    var body: some View {
+        ZStack {
+            // Recessed socket, satin nickel bevel and a narrow inner gasket.
+            Circle().fill(LinearGradient(colors:[Deck.rgb(0x594a37),Deck.rgb(0xeee2cd)],
+                                           startPoint:.topLeading,endPoint:.bottomTrailing))
+                .shadow(color:.black.opacity(0.30),radius:1.0,x:0.25,y:0.9)
+            Circle().fill(Deck.metal)
+                .overlay(Circle().strokeBorder(LinearGradient(colors:[.white.opacity(0.98),.black.opacity(0.45)],
+                                                               startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:0.6))
+                .padding(0.55)
+            Circle().fill(LinearGradient(colors:[Deck.rgb(0x211c17),Deck.rgb(0x514131),Deck.rgb(0xa39278)],
+                                           startPoint:.top,endPoint:.bottom)).padding(1.65)
+            Circle().fill(Deck.rgb(0x28140d)).padding(2.35)
+            lens.shadow(color:Deck.rgb(0xff4a0b).opacity(lit ? 0.76:0),radius:2.6)
+        }
+        .frame(width:18,height:18)
+        .background {
+            Circle().fill(RadialGradient(colors:[Deck.rgb(0xff6a19).opacity(0.44),Deck.rgb(0xff7823).opacity(0.15),.clear],
+                                         center:.center,startRadius:3,endRadius:18))
+                .frame(width:36,height:36).opacity(lit ? 1:0)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct TapeReels: View {
+    @Environment(\.interfaceLanguage) private var ui
     let transport: TapeTransport
     var body: some View {
         TimelineView(.animation(minimumInterval:1.0/30,paused:!transport.running)) { _ in
             TapeFrame(transport:transport, instant:ProcessInfo.processInfo.systemUptime)
         }.accessibilityElement(children:.ignore)
-            .accessibilityLabel("双盘")
-            .accessibilityValue(transport.running ? "转动中":"已停止")
+            .accessibilityLabel(ui("双盘"))
+            .accessibilityValue(ui(transport.running ? "转动中":"已停止"))
     }
 }
 
@@ -162,6 +219,7 @@ struct TapeFrame: View {
 }
 
 struct TapeMeter: View {
+    @Environment(\.interfaceLanguage) private var ui
     let level: Double
     var body: some View {
         ZStack {
@@ -197,6 +255,6 @@ struct TapeMeter: View {
         .overlay(RoundedRectangle(cornerRadius:3).strokeBorder(.black.opacity(0.33),lineWidth:2))
         .overlay(RoundedRectangle(cornerRadius:4).stroke(Deck.type,lineWidth:1).padding(-2))
         .accessibilityElement(children:.ignore)
-        .accessibilityLabel("实时电平").accessibilityValue("\(Int(level*100))%")
+        .accessibilityLabel(ui("实时电平")).accessibilityValue("\(Int(level*100))%")
     }
 }

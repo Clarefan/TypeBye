@@ -29,6 +29,10 @@ swift Diagnostics/Icon.swift "$stage/TypeBye.iconset"
 iconutil -c icns "$stage/TypeBye.iconset" -o "$app/Contents/Resources/TypeBye.icns"
 cp Info.plist "$app/Contents/"
 cp NOTICE LICENSE "$app/Contents/Resources/"
+for locale in Resources/*.lproj; do
+  plutil -lint "$locale/InfoPlist.strings"
+  cp -R "$locale" "$app/Contents/Resources/"
+done
 if [[ "$flavor" == local ]]; then
   runtime="$app/Contents/Resources/QwenRuntime"
   if [[ -n "${TYPEBYE_RUNTIME:-}" ]]; then

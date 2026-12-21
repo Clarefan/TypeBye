@@ -69,9 +69,14 @@ final class Clip: @unchecked Sendable {
             window = panel
             label = text
         }
-        label?.stringValue = value
+        guard let font = label?.font else { return }
+        let localized = InterfaceLanguage.current(value)
+        let width = max(252, ceil((localized as NSString).size(withAttributes:[.font:font]).width) + 40)
+        window?.setContentSize(NSSize(width:width,height:38))
+        label?.frame = NSRect(x:10,y:9,width:width-20,height:20)
+        label?.stringValue = localized
         if let frame = NSScreen.main?.visibleFrame {
-            window?.setFrameOrigin(NSPoint(x:frame.midX-126,y:frame.minY+48))
+            window?.setFrameOrigin(NSPoint(x:frame.midX-width/2,y:frame.minY+48))
         }
         window?.orderFrontRegardless()
         if let seconds {
@@ -210,13 +215,18 @@ enum VoiceEngine: String, CaseIterable {
     private var ticket = UUID()
     @Published private(set) var recording = false
     @Published private(set) var processing = false
+    static let warmup = "正在预热本地模型…"
+    var warmingUp: Bool {status == Self.warmup}
     @Published private(set) var status = "连接后在本机加载模型"
+    @Published var language = SpeechLanguage(rawValue:UserDefaults.standard.integer(forKey:"qwenSpeechLanguage")) ?? .automatic {
+        didSet { UserDefaults.standard.set(language.rawValue,forKey:"qwenSpeechLanguage") }
+    }
     @Published var delivery = TextDestination.Delivery(rawValue:UserDefaults.standard.string(forKey:"qwenInputMethod") ?? "") ?? .keys {
         didSet {UserDefaults.standard.set(delivery.rawValue,forKey:"qwenInputMethod")}
     }
     func prepare() {
         guard preload == nil, !recording, !processing else {return}
-        status = "正在预热本地模型…"
+        status = Self.warmup
         preload = Task { [weak self,worker] in
             do {
                 _ = try await worker.run()
@@ -259,7 +269,7 @@ enum VoiceEngine: String, CaseIterable {
         recording = true
         clip.begin()
         status = "正在听写，再按 Fn 完成"
-        badge.show("Qwen · 00:00    再按 Fn 完成")
+        badge.show(InterfaceLanguage.current("Qwen · %02d:%02d    再按 Fn 完成",0,0))
         ticker = Task { [weak self] in
             for n in 1...120 {
                 do {try await Task.sleep(for:.seconds(1))} catch {return}
@@ -267,7 +277,7 @@ enum VoiceEngine: String, CaseIterable {
                 if n == 120 {
                     self.cancel(); self.feedback("超过 120 秒，已取消输入");return
                 }
-                self.badge.show(String(format:"Qwen · %02d:%02d    再按 Fn 完成",n/60,n%60))
+                self.badge.show(InterfaceLanguage.current("Qwen · %02d:%02d    再按 Fn 完成",n/60,n%60))
             }
         }
     }
@@ -282,10 +292,10 @@ enum VoiceEngine: String, CaseIterable {
         let id = UUID()
         ticket = id
         processing = true; status = "正在本机转写…"; badge.show("Qwen · 正在本机转写…")
-        request = Task { [weak self,worker] in
+        request = Task { [weak self,worker,language] in
             defer { if self?.ticket == id {self?.processing = false; self?.request = nil} }
             do {
-                let text = try await worker.run(samples)
+                let text = try await worker.run(samples,language:language)
                 guard let self, self.ticket == id, !Task.isCancelled else {return}
                 guard !TextDestination.clean(text).isEmpty else {self.feedback("没有识别到语音");return}
                 let sent = await target.insert(text,via:self.delivery)

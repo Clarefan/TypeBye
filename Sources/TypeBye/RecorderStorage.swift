@@ -22,11 +22,11 @@ struct StorageReading: Equatable {
     var available: String { formatted(freeKB) }
     var total: String { formatted(totalKB) }
     var used: String { formatted(totalKB - freeKB) }
-    var summary: String { "剩余 \(available) / \(total)" }
-    var detail: String {
+    func summary(_ ui:InterfaceLanguage) -> String { ui("剩余 %@ / %@",available,total) }
+    func detail(_ ui:InterfaceLanguage) -> String {
         let percent = usedFraction * 100
         let label = percent > 0 && percent < 0.1 ? "<0.1%" : String(format:"%.1f%%",percent)
-        return "已用 \(used) · \(label)"
+        return ui("已用 %@ · %@", used, label)
     }
 }
 

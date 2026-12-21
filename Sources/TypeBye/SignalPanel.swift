@@ -3,12 +3,13 @@ import SwiftUI
 
 // Recorder search and explicit selection before connecting.
 struct SignalPanel: View {
+    @Environment(\.interfaceLanguage) private var ui
     @ObservedObject var r: Receiver
 
     private var heading: some View {
         HStack(spacing:10) {
-            Text(r.busy ? (r.selected == nil ? "正在搜索…" : "正在连接…") :
-                    r.errorNote ? "连接异常" : r.candidates.isEmpty ? "连接录音豆" : r.tip)
+            Text(ui(r.busy ? (r.selected == nil ? "正在搜索…" : "正在连接…") :
+                    r.errorNote ? "连接异常" : r.candidates.isEmpty ? "连接录音豆" : r.tipText(ui)))
                 .font(.system(size:13,weight:.semibold))
                 .fixedSize(horizontal:false,vertical:true)
             Spacer(minLength:0)
@@ -16,7 +17,7 @@ struct SignalPanel: View {
                 ProgressView().controlSize(.small).environment(\.colorScheme,.dark)
             } else if !r.candidates.isEmpty || r.noBluetooth {
                 Button { Task { await r.scan() } } label: {
-                    Label("重新搜索",systemImage:"arrow.clockwise")
+                    Label(ui("重新搜索"),systemImage:"arrow.clockwise")
                         .font(.system(size:12,weight:.medium))
                         .foregroundStyle(Deck.type.opacity(0.88))
                         .contentShape(Rectangle())
@@ -28,14 +29,14 @@ struct SignalPanel: View {
     private var deviceLabel: some View {
         HStack(spacing:8) {
             if let choice {
-                Text(choice.name).lineLimit(1)
+                Text(ui.device(choice.name)).lineLimit(1)
                 Text(verbatim:choice.suffix).monospacedDigit().fixedSize()
                     .foregroundStyle(.white.opacity(0.90))
                 Spacer(minLength:0)
-                Text(choice.signal).font(.system(size:12)).monospacedDigit()
+                Text(ui(choice.signal)).font(.system(size:12)).monospacedDigit()
                     .foregroundStyle(.white.opacity(0.72)).fixedSize()
             } else {
-                Text("选择录音豆")
+                Text(ui("选择录音豆"))
                 Spacer(minLength:0)
             }
             if r.candidates.count > 1 {
@@ -48,23 +49,23 @@ struct SignalPanel: View {
         .overlay(RoundedRectangle(cornerRadius:11).strokeBorder(.white.opacity(0.12)))
         .contentShape(Rectangle())
         .accessibilityElement(children:.combine)
-        .accessibilityLabel(choice?.label ?? "选择录音豆")
-        .help(choice?.label ?? "请核对设备名称和尾号")
+        .accessibilityLabel(choice?.label(ui) ?? ui("选择录音豆"))
+        .help(choice?.label(ui) ?? ui("请核对设备名称和尾号"))
     }
     @ViewBuilder private var pairing: some View {
         if r.candidates.isEmpty {
             HStack(spacing:16) {
-                Text(r.tip).font(.system(size:13)).lineSpacing(3)
+                Text(r.tipText(ui)).font(.system(size:13)).lineSpacing(3)
                     .foregroundStyle(r.errorNote ? Color.orange : Color.white.opacity(0.83))
                     .frame(maxWidth:.infinity,alignment:.leading).fixedSize(horizontal:false,vertical:true)
                 if r.noBluetooth {
-                    Button("蓝牙设置") {
+                    Button(ui("蓝牙设置")) {
                         if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") {
                             NSWorkspace.shared.open(url)
                         }
                     }.buttonStyle(PairingAction())
                 } else {
-                    Button(r.busy ? "搜索中…" : "搜索录音豆") { Task { await r.scan() } }
+                    Button(ui(r.busy ? "搜索中…" : "搜索录音豆")) { Task { await r.scan() } }
                         .buttonStyle(PairingAction()).disabled(r.busy)
                 }
             }
@@ -74,16 +75,16 @@ struct SignalPanel: View {
                     deviceLabel
                 } else {
                     Menu {
-                        Picker("设备",selection:$r.selected) {
-                            Text("选择录音豆").tag(nil as UUID?)
-                            ForEach(r.candidates) { c in Text(c.label).tag(c.id as UUID?) }
+                        Picker(ui("设备"),selection:$r.selected) {
+                            Text(ui("选择录音豆")).tag(nil as UUID?)
+                            ForEach(r.candidates) { c in Text(c.label(ui)).tag(c.id as UUID?) }
                         }.pickerStyle(.inline)
                     } label: { deviceLabel }
                     .menuStyle(.button).menuIndicator(.hidden).buttonStyle(.plain)
-                    .disabled(r.busy).accessibilityLabel("选择录音豆")
-                    .accessibilityValue(choice?.label ?? "未选择")
+                    .disabled(r.busy).accessibilityLabel(ui("选择录音豆"))
+                    .accessibilityValue(choice?.label(ui) ?? ui("未选择"))
                 }
-                Button(r.busy ? "连接中…" : "连接") { Task { await r.connect() } }
+                Button(ui(r.busy ? "连接中…" : "连接")) { Task { await r.connect() } }
                     .buttonStyle(PairingAction()).disabled(r.busy || choice == nil)
             }
         }

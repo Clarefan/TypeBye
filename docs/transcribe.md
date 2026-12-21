@@ -10,6 +10,10 @@
 
 默认备份目录是 `~/Library/Application Support/TypeBye/Recordings/`。如果 TypeBye 没有移到「应用程序」，请一并给出应用路径。命令行工具在 Mac 上运行。若让在线助手读取文字稿，稿件会按助手和工作区的隐私设置处理。
 
+## 选择语种
+
+会后转写默认按片段自动识别。可指定 `--language zh`、`--language en` 或 `--language ja`，分别对应中文、英语和日语。可以和 `--speakers` 一起用。切换界面语言不会影响识别语言。
+
 ## 自己运行
 
 以下示例在仓库根目录运行。把 `录音文件名.opus` 换成实际文件名。输出路径须为尚不存在的 Markdown 文件。

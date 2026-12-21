@@ -88,12 +88,19 @@ import SwiftUI
     var transport=TapeTransport()
     transport.setRunning(true,at:10)
     let first=try pixels(transport,10),second=try pixels(transport,11)
-    #expect(first.0 != second.0)
-    #expect(first.1 != second.1)
+    // Core Graphics may round a gradient channel by one level between renders.
+    // Require visible movement, not merely a different byte in the shadow.
+    func changed(_ a:Data,_ b:Data) -> Int {
+        zip(a,b).reduce(0) { n, pair in
+            n + (abs(Int(pair.0) - Int(pair.1)) > 2 ? 1 : 0)
+        }
+    }
+    #expect(changed(first.0,second.0) > 100)
+    #expect(changed(first.1,second.1) > 100)
     transport.setRunning(false,at:11)
     let stopped=try pixels(transport,70)
-    #expect(second.0 == stopped.0)
-    #expect(second.1 == stopped.1)
+    #expect(changed(second.0,stopped.0) == 0)
+    #expect(changed(second.1,stopped.1) == 0)
 }
 
 @MainActor @Test func pairingCardKeepsRoomForControls() throws {
@@ -135,14 +142,28 @@ func renderPreview() async throws {
     device.space = StorageReading(totalKB:61_075_000, freeKB:61_041_000)
     r.driver = true
     r.accessibility = true
-    func render(_ name: String, dark: Bool = false) throws {
-        let view = Panel(r:r).environment(\.colorScheme,dark ? .dark : .light)
+    var heights = [String:Int]()
+    func render(_ name: String, dark: Bool = false, ui:InterfaceLanguage = .chinese) throws {
+        let view = Panel(r:r).environment(\.colorScheme,dark ? .dark : .light).environment(\.interfaceLanguage,ui)
         let renderer = ImageRenderer(content:view)
         renderer.scale = 2
         let bitmap = NSBitmapImageRep(cgImage:try #require(renderer.cgImage))
+        heights[name] = bitmap.pixelsHigh
+        #expect(bitmap.pixelsWide == 984)
+        #expect(bitmap.pixelsHigh < 1470)
         let data = try #require(bitmap.representation(using:.png,properties:[:]))
         try data.write(to:directory.appendingPathComponent(name+".png"))
     }
+    let lamps = HStack(spacing:22) {
+        RecordingLamp(lit:false)
+        RecordingLamp(lit:true)
+        Text("Recording").font(.system(size:13,weight:.semibold)).foregroundStyle(Deck.ink)
+    }.padding(18).background(Deck.paper)
+    let lampRenderer = ImageRenderer(content:lamps)
+    lampRenderer.scale = 6
+    let image = try #require(lampRenderer.cgImage)
+    let png = try #require(NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:]))
+    try png.write(to:directory.appendingPathComponent("lamps.png"))
     try render("search")
     let sampleBean = Candidate(id:UUID(),name:"录音豆",suffix:"A026",signal:"-53 dBm")
     r.candidates = [sampleBean]
@@ -150,6 +171,9 @@ func renderPreview() async throws {
     r.tip = Candidate.prompt(count:1)
     try render("pair")
     try render("pair-dark",dark:true)
+    for ui in [InterfaceLanguage.english,.japanese] {
+        try render("pair-"+ui.rawValue,ui:ui)
+    }
     r.candidates.append(Candidate(id:UUID(),name:"soundcore Work · 一台名称很长的录音豆",suffix:"B081",signal:"系统已连接"))
     r.selected = nil
     r.tip = Candidate.prompt(count:2)
@@ -175,6 +199,27 @@ func renderPreview() async throws {
     r.storage.attach(device,report:StorageReport(space:device.space,recording:false))
     await r.storage.waitUntilIdle()
     try render("idle")
+    r.localInput.prepare()
+    #expect(r.localInput.warmingUp)
+    try render("warming")
+    r.localInput.shutdown()
+    #expect(!r.localInput.warmingUp)
+    #expect(heights["idle"] == heights["warming"])
+    r.accessibility = false
+    try render("grant")
+    #expect(heights["idle"] == heights["grant"])
+    r.accessibility = true
+    r.storage.started(500)
+    r.tip="这段录音在连接前已开始，可以继续录。下一段请先连接，再按侧键录音，就能用 Fn 听写。"
+    for ui in [InterfaceLanguage.chinese,.english,.japanese] {
+        try render("ongoing-"+ui.rawValue,ui:ui)
+        #expect(heights["idle"] == heights["ongoing-"+ui.rawValue])
+    }
+    r.storage.stopped()
+    r.tip=""
+    for ui in [InterfaceLanguage.english,.japanese] {
+        try render("idle-"+ui.rawValue,ui:ui)
+    }
     r.active = true; r.framesSeen = true; r.routed = true; r.watching = true
     r.storage.started(501)
     r.startedAt = Date().addingTimeInterval(-128)
@@ -186,6 +231,9 @@ func renderPreview() async throws {
     }
     try render("listening")
     try render("dark",dark:true)
+    for ui in [InterfaceLanguage.chinese,.english,.japanese] {
+        try render("live-"+ui.rawValue,ui:ui)
+    }
     if let output=ProcessInfo.processInfo.environment["TYPEBYE_MOTION_DIR"] {
         let movie = URL(fileURLWithPath:output)
         let start=ProcessInfo.processInfo.systemUptime

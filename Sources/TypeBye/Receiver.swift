@@ -12,13 +12,14 @@ struct Candidate: Identifiable {
     let name: String
     let suffix: String
     let signal: String
-    var label: String { "\(name) · \(suffix) · \(signal)" }
+    func label(_ ui:InterfaceLanguage) -> String { "\(ui.device(name)) · \(suffix) · \(ui(signal))" }
 
+    static let multiple = "找到 %d 台，请选择自己的录音豆"
     static func prompt(count:Int) -> String {
         switch count {
         case 0: return "未找到录音豆。若手机占用连接，请先断开再搜索。"
         case 1: return "请核对设备尾号后连接"
-        default: return "找到 \(count) 台，请选择自己的录音豆"
+        default: return multiple
         }
     }
 }
@@ -74,6 +75,9 @@ final class Receiver: ObservableObject {
     @Published var firmware = ""
     @Published var battery: Int?
     @Published var tip = "从充电舱取出录音豆，放在 Mac 旁。"
+    func tipText(_ ui:InterfaceLanguage) -> String {
+        tip == Candidate.multiple ? ui(tip,candidates.count) : ui(tip)
+    }
     @Published var errorNote = false
     @Published var level: Double = 0
     @Published var history = [Double]()
@@ -268,7 +272,7 @@ final class Receiver: ObservableObject {
             if engine == .qwen && enableFn { localInput.prepare() }
             awaitingStop = info?.recording == true
             if awaitingStop {
-                tip = "检测到已有录音，本次不接收。要测试新语音，请先按设备侧键结束当前录音。"
+                tip = "这段录音在连接前已开始，可以继续录。下一段请先连接，再按侧键录音，就能用 Fn 听写。"
             } else {
                 tip = "单击录音豆侧键开始，再按一次结束。先用一句不含隐私的话测试。"
             }

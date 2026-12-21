@@ -64,7 +64,7 @@ enum SystemDictation {
     static let tag: Int64 = 0x42454E464E
     static func isDictationAction(id:String, title:String) -> Bool {
         if id == "startDictation:" || id == "stopDictation:" {return true}
-        return ["Start Dictation","Stop Dictation","开始听写","停止听写","结束听写","開始聽寫","停止聽寫"].contains(title.trimmingCharacters(in:CharacterSet(charactersIn:"…。 .")))
+        return ["Start Dictation","Stop Dictation","开始听写","停止听写","结束听写","開始聽寫","停止聽寫","音声入力を開始","音声入力を停止","音声入力を終了"].contains(title.trimmingCharacters(in:CharacterSet(charactersIn:"…。 .")))
     }
 
     // Read only application menu labels, never text fields, clipboard or user content.
@@ -83,7 +83,7 @@ enum SystemDictation {
         let bar = object as! AXUIElement
         for entry in children(bar) {
             guard let title = attr(entry,kAXTitleAttribute) as? String,
-                  ["Edit","编辑","編輯"].contains(title) else {continue}
+                  ["Edit","编辑","編輯","編集"].contains(title) else {continue}
             for menu in children(entry) {
                 for item in children(menu).reversed() {
                     let id=attr(item,kAXIdentifierAttribute) as? String ?? ""

@@ -6,12 +6,18 @@ import OpenBeanKit
     enum Failure:Error {case usage, invalid, existing}
     static func main() async {
         do {try await work()} catch {
-            FileHandle.standardError.write(Data("本机转写未完成，原音保留。请检查目录中的原音、模型及输出路径。用法 TypeByeTranscribe 录音.opus 新文件.md [--speakers [人数]]\n".utf8))
+            FileHandle.standardError.write(Data("本机转写未完成，原音保留。请检查目录中的原音、模型及输出路径。用法 TypeByeTranscribe 录音.opus 新文件.md [--speakers [人数]] [--language auto|zh|en|ja]\n".utf8))
             exit(1)
         }
     }
     static func work() async throws {
-        let argv=CommandLine.arguments
+        var argv=CommandLine.arguments
+        var language = SpeechLanguage.automatic
+        if let i = argv.indices.dropFirst(3).first(where: { argv[$0] == "--language" }) {
+            guard i+1 < argv.count, let selected = SpeechLanguage(code:argv[i+1]) else {throw Failure.usage}
+            language = selected
+            argv.removeSubrange(i...i+1)
+        }
         guard (3...5).contains(argv.count),argv.count==3 || argv[3]=="--speakers" else {throw Failure.usage}
         let input=URL(fileURLWithPath:argv[1]).standardizedFileURL
         let output=URL(fileURLWithPath:argv[2]).standardizedFileURL
@@ -22,7 +28,7 @@ import OpenBeanKit
         guard let record=try vault.load().records.values.first(where:{$0.filename==input.lastPathComponent}) else {throw Failure.invalid}
         let runtime=URL(fileURLWithPath:argv[0]).resolvingSymlinksInPath().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Resources/QwenRuntime")
-        let worker=QwenRunner(directory:runtime)
+        let worker=QwenRunner(directory:runtime,language:language)
         defer {worker.shutdown()}
         let split=argv.count>=4
         let number=argv.count==5 ? Int(argv[4]) ?? 0 : -1

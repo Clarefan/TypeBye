@@ -13,7 +13,7 @@
 
 默认脚本通过系统自带的 curl 下载 [清单中的文件](assets.json)，逐个验证 SHA-256 后才写入构建产物。首次约需 2 GB 下载。下载缓存放在仓库的 `.build/typebye-cache` 下，之后重新构建会复用校验通过的文件。临时目录和上一个构建版本也位于 `.build`。如果空间不足，可在退出构建后清理本项目的编译缓存，再重新构建。录音目录位于用户的 Application Support 下。
 
-- [Qwen3-ASR 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B/tree/5eb144179a02acc5e5ba31e748d22b0cf3e303b0)，使用 [mlx-qwen3-asr](https://pypi.org/project/mlx-qwen3-asr/) 和 [MLX](https://github.com/ml-explore/mlx) 在 Apple Silicon 上推理。语言设为普通话，常用词可在 [qwen.py](qwen.py) 的 VOCAB 中修改，再重新构建。
+- [Qwen3-ASR 0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B/tree/5eb144179a02acc5e5ba31e748d22b0cf3e303b0)，使用 [mlx-qwen3-asr](https://pypi.org/project/mlx-qwen3-asr/) 和 [MLX](https://github.com/ml-explore/mlx) 在 Apple Silicon 上推理。默认自动识别语种，也可指定中文、英语或日语。常用词可在 [qwen.py](qwen.py) 的 VOCAB 中修改，再重新构建。
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)、[pyannote 分段模型](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models) 和 [3D-Speaker ERes2Net](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models) 用于按声音分组。只在调用本地工具并指定 `--speakers` 时运行。
 - [Astral 的独立 CPython 3.12 构建](https://github.com/astral-sh/python-build-standalone)、NumPy、regex、packaging 及其余依赖使用固定版本。Python 从应用内启动，默认使用独立模式，不需要激活虚拟环境。
 

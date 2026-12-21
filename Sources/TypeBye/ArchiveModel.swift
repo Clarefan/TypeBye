@@ -17,11 +17,18 @@ import AppKit
     let directory:URL
     private var unavailable=false
     var savedCount:Int {records.filter{$0.sha256 != nil}.count}
-    var detail:String {
-        if !status.isEmpty { return status }
-        if !connected && !records.isEmpty {return "本机已有 \(savedCount) 段 · 设备未连接"}
-        if !records.isEmpty {return "已备份 \(savedCount) / \(records.count) 段 · "+(automatic ? "自动同步" : "同步已暂停")}
-        return connected ? "开启后同步设备目录和录音" : "连接录音豆后可同步"
+    private var transfer: (index:Int,total:Int)?
+    func detail(_ ui:InterfaceLanguage) -> String {
+        if working, let transfer {
+            return ui("同步中 %d / %d · %d%%",transfer.index,transfer.total,Int(progress*100))
+        }
+        if !status.isEmpty { return ui(status) }
+        if !connected && !records.isEmpty {return ui("本机已有 %d 段 · 未连接",savedCount)}
+        if !records.isEmpty {
+            let mode = ui(automatic ? "自动同步" : "同步已暂停")
+            return ui("已备份 %d / %d 段", savedCount, records.count) + " · " + mode
+        }
+        return ui(connected ? "开启后同步设备目录和录音" : "连接录音豆后可同步")
     }
     static var defaultDirectory: URL {
         URL.applicationSupportDirectory
@@ -80,13 +87,13 @@ import AppKit
     func listFailed() {issue("目录读取失败，请稍后刷新")}
     func pauseJob() {
         job=UUID()
-        if working {working=false;status="备份中断，空闲后重试"}
+        if working {working=false;status="停录后继续备份"}
         progress=0
     }
     func sync(using device:RecorderAccess, list:[RecordingFile]) async -> Bool {
         guard connected, automatic,!unavailable,let vault=archive, !working else {return false}
         let id=UUID()
-        job=id;working=true;problem=false;progress=0
+        job=id;working=true;problem=false;progress=0;transfer=nil
         status="核对 Mac 备份…"
         defer {if id==job {working=false}}
         do {
@@ -104,13 +111,12 @@ import AppKit
                 try Task.checkCancellation()
                 guard id==job else {return false}
                 progress=0
-                status="正在备份 \(i+1) / \(pending.count)"
+                transfer=(i+1,pending.count)
                 let t=try await device.fetch(f) { [weak self] n,total in
                     Task { @MainActor in
                         guard let self, self.job==id, self.working else {return}
                         let p=min(1,Double(n)/Double(max(1,total)))
                         self.progress=p
-                        self.status="正在备份 \(i+1) / \(pending.count) · \(Int(p*100))%"
                     }
                 }
                 guard id==job,!Task.isCancelled else {return false}
