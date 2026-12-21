@@ -51,7 +51,6 @@ struct MenuControls: View {
 
 extension Color {
     static let sea = Color(red:0.025,green:0.57,blue:0.47)
-    static let glow = Color(red:0.46,green:1,blue:0.83)
 }
 struct Surface: ViewModifier {
     @Environment(\.colorScheme) var scheme
@@ -65,53 +64,15 @@ struct Surface: ViewModifier {
 }
 struct Panel: View {
     @ObservedObject var r: Receiver
-    @Environment(\.colorScheme) var scheme
-    @State private var settings = false
     var body: some View {
-        VStack(spacing:0) {
-            HStack {
-                Text("TypeBye").font(.system(size:20,weight:.bold,design:.rounded))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button { settings.toggle() } label: {
-                    Image(systemName:"gearshape").font(.system(size:16,weight:.medium))
-                        .foregroundStyle(.secondary).frame(width:30,height:30).contentShape(Circle())
-                }.buttonStyle(.plain).help("设置").accessibilityLabel("设置")
-                    .popover(isPresented:$settings,arrowEdge:.bottom) {
-                        Preferences(r:r,input:r.localInput)
-                    }
-            }.frame(height:50)
-            VStack(spacing:16) {
-                SignalPanel(r:r,storage:r.storage)
-                SpeechPanel(r:r,input:r.localInput)
-                StoragePanel(storage:r.storage,archive:r.archive)
+        DeckPanel(r:r, storage:r.storage, archive:r.archive, input:r.localInput)
+            .onReceive(Timer.publish(every:2,on:.main,in:.common).autoconnect()) { _ in
+                if r.accessibility != FnControl.trusted { r.refreshFn() }
             }
-            HStack(spacing:6) {
-                Image(systemName:!r.driver && r.engine == .qwen ? "speaker.wave.2" : r.driver && !r.routeError ? "checkmark.circle.fill" : "exclamationmark.circle")
-                    .foregroundStyle(!r.driver && r.engine == .qwen ? Color.secondary : r.driver && !r.routeError ? Color.sea : .orange)
-                Text(!r.driver && r.engine == .qwen ? "BlackHole 2ch · 可选" : "BlackHole 2ch")
-                if r.driver { Text(r.routeError ? "输出异常" : r.routed ? "输出中" : "可用") }
-                Spacer()
-                if !r.driver {
-                    SwiftUI.Link("获取虚拟声卡 ↗", destination: URL(string:"https://existential.audio/blackhole/")!)
-                } else if r.routeError {
-                    Button("重新检测") {r.checkRoute()}
-                } else {
-                    Text("保留的录音可能同步至飞书")
-                }
-            }.font(.system(size:11.5,weight:.medium)).foregroundStyle(.secondary)
-                .padding(.horizontal,3).frame(height:44)
-        }.padding(.horizontal,20).padding(.bottom,2).frame(width:488)
-        .fixedSize(horizontal:false,vertical:true)
-        .background((scheme == .dark ? Color(white:0.095) : Color(red:0.951,green:0.961,blue:0.965)).ignoresSafeArea())
-        .tint(.sea)
-        .onReceive(Timer.publish(every:2,on:.main,in:.common).autoconnect()) { _ in
-            if r.accessibility != FnControl.trusted { r.refreshFn() }
-        }
     }
 }
 
-private struct Preferences: View {
+struct Preferences: View {
     @ObservedObject var r: Receiver
     @ObservedObject var input: LocalInput
     var body: some View {
@@ -121,6 +82,7 @@ private struct Preferences: View {
                 Spacer()
                 Text("TypeBye  " + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")).foregroundStyle(.secondary).font(.caption)
             }
+            SpeechPanel(r:r,input:input)
             if r.engine == .qwen {
                 Picker("输入方式",selection:$input.delivery) {
                     ForEach(TextDestination.Delivery.allCases,id:\.self) { Text($0.rawValue).tag($0) }
@@ -137,6 +99,9 @@ private struct Preferences: View {
                     .foregroundStyle(.secondary)
                 Button { r.checkRoute() } label: {Image(systemName:"arrow.clockwise")}.help("重新检测虚拟声卡")
             }
+            if !r.driver {
+                SwiftUI.Link("获取虚拟声卡 ↗",destination:URL(string:"https://existential.audio/blackhole/")!)
+            }
             if r.connected {
                 Divider()
                 HStack {
@@ -145,12 +110,13 @@ private struct Preferences: View {
                     Text("固件 " + (r.firmware.isEmpty ? "未知" : r.firmware)).foregroundStyle(.secondary)
                 }
                 HStack {
-                    if r.active { Text("请用侧键停录").foregroundStyle(.secondary) }
+                    if r.storage.inRecording { Text("请用侧键停录").foregroundStyle(.secondary) }
                     Spacer()
                     Button("断开连接") { r.disconnect() }
                 }
             }
-        }.padding(18).frame(width:300)
+            Text("录音豆保留原音，重连飞书后可能同步。").font(.callout).foregroundStyle(.secondary)
+        }.padding(18).frame(width:420).tint(.sea)
     }
 }
 

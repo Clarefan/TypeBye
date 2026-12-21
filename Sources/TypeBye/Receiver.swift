@@ -277,8 +277,8 @@ final class Receiver: ObservableObject {
                     guard let self, self.generation == token else { return }
                     switch event {
                     case .recordingStarted(let id):
+                        if !self.storage.inRecording { self.storage.started(id) }
                         if !self.awaitingStop && !self.refused && !self.active {
-                            self.storage.started(id)
                             self.receive(id)
                         }
                     case .recordingPaused:

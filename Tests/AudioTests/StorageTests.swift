@@ -40,11 +40,67 @@ private enum SimError: Error { case fail }
 }
 import SwiftUI
 
+@Test func tapeTransportPreservesBothReelPositions() {
+    var t=TapeTransport()
+    t.setRunning(true,at:12)
+    t.setRunning(true,at:12.5)
+    #expect(t.seconds(at:13)==1)
+    #expect(t.degrees(at:13,takeUp:false)==40)
+    #expect(abs(t.degrees(at:13,takeUp:true)-116.8)<0.01)
+    t.setRunning(false,at:13)
+    let supply=t.degrees(at:13,takeUp:false), take=t.degrees(at:13,takeUp:true)
+    #expect(t.degrees(at:122,takeUp:false)==supply)
+    #expect(t.degrees(at:122,takeUp:true)==take)
+    t.setRunning(true,at:122)
+    #expect(t.degrees(at:122,takeUp:false)==supply)
+    #expect(t.degrees(at:122,takeUp:true)==take)
+    #expect(t.seconds(at:1922)==1801)
+}
+
+@MainActor @Test func tapeFollowsDeviceEvenWithoutRealtimeAudio() async {
+    let device=TestRecorder(),store=RecorderStorage(settle:0)
+    store.attach(device,report:StorageReport(space:device.space,recording:true))
+    #expect(store.transport.running)
+    store.stopped(finalized:false)
+    #expect(!store.transport.running)
+    store.started(500)
+    #expect(store.transport.running)
+    store.stopped()
+    #expect(!store.transport.running)
+    store.started(501)
+    store.detach()
+    #expect(!store.transport.running)
+}
+
+@MainActor @Test func tapePixelsMoveOnBothSidesAndFreezeWhenStopped() throws {
+    func pixels(_ transport:TapeTransport, _ time:Double) throws -> (Data,Data) {
+        let renderer=ImageRenderer(content:TapeFrame(transport:transport,instant:time).frame(width:454))
+        let frame=try #require(renderer.cgImage)
+        func sample(_ x:Int) throws -> Data {
+            let hub=try #require(frame.cropping(to:CGRect(x:x,y:56,width:86,height:86)))
+            let ctx=try #require(CGContext(data:nil,width:86,height:86,bitsPerComponent:8,bytesPerRow:344,
+                                           space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.draw(hub,in:CGRect(x:0,y:0,width:86,height:86))
+            return Data(bytes:try #require(ctx.data),count:86*344)
+        }
+        return try (sample(77),sample(291))
+    }
+    var transport=TapeTransport()
+    transport.setRunning(true,at:10)
+    let first=try pixels(transport,10),second=try pixels(transport,11)
+    #expect(first.0 != second.0)
+    #expect(first.1 != second.1)
+    transport.setRunning(false,at:11)
+    let stopped=try pixels(transport,70)
+    #expect(second.0 == stopped.0)
+    #expect(second.1 == stopped.1)
+}
+
 @MainActor @Test func pairingCardKeepsRoomForControls() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let r = Receiver(archiveDirectory:dir,previewEngine:.qwen)
     func size() throws -> CGSize {
-        let card = SignalPanel(r:r,storage:r.storage).frame(width:448)
+        let card = SignalPanel(r:r).frame(width:454)
         let image = try #require(ImageRenderer(content:card).cgImage)
         return CGSize(width:image.width,height:image.height)
     }
@@ -54,7 +110,7 @@ import SwiftUI
     r.tip = Candidate.prompt(count:1)
     let single = try size()
     #expect(single == search)
-    #expect(single.height >= 145)
+    #expect(single.height >= 96)
     r.candidates.append(Candidate(id:UUID(),name:String(repeating:"很长的名称",count:5),suffix:"B081",signal:"系统已连接"))
     r.tip = Candidate.prompt(count:2)
     r.selected = nil
@@ -122,6 +178,7 @@ func renderPreview() async throws {
     r.active = true; r.framesSeen = true; r.routed = true; r.watching = true
     r.storage.started(501)
     r.startedAt = Date().addingTimeInterval(-128)
+    r.level = 0.63
     for i in 0..<84 {
         let x = Double(i)
         let envelope = 0.38 + 0.29 * sin(x * 0.36) + 0.12 * cos(x * 0.71)
@@ -129,6 +186,23 @@ func renderPreview() async throws {
     }
     try render("listening")
     try render("dark",dark:true)
+    if let output=ProcessInfo.processInfo.environment["TYPEBYE_MOTION_DIR"] {
+        let movie = URL(fileURLWithPath:output)
+        let start=ProcessInfo.processInfo.systemUptime
+        for i in 0..<120 {
+            let t=Double(i)/24
+            let delay=start+t-ProcessInfo.processInfo.systemUptime
+            if delay>0 {try await Task.sleep(for:.seconds(delay))}
+            if i==96 {
+                r.storage.stopped()
+                r.active=false; r.framesSeen=false; r.watching=false; r.routed=false; r.startedAt=nil
+            }
+            r.level=0.53+0.17*sin(t*9)+0.13*cos(t*6)+0.11*sin(t*17)
+            let image=try #require(ImageRenderer(content:Panel(r:r).environment(\.colorScheme,.light)).cgImage)
+            let data=try #require(NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:]))
+            try data.write(to:movie.appendingPathComponent(String(format:"deck-%03d.png",i)))
+        }
+    }
 }
 
 @MainActor @Test func newRecordingIsBackedUpOnceAfterStop() async throws {

@@ -56,12 +56,36 @@ struct StorageReport {
     }
 }
 
+/// Accumulate only hardware recording time. Stopping leaves both reels in place.
+struct TapeTransport: Equatable {
+    private var carried: TimeInterval = 0
+    private var started: TimeInterval?
+    var running: Bool { started != nil }
+
+    mutating func setRunning(_ on: Bool, at instant: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard running != on else { return }
+        carried = seconds(at: instant)
+        started = on ? instant : nil
+    }
+
+    func seconds(at instant: TimeInterval) -> TimeInterval {
+        carried + (started.map { max(0, instant - $0) } ?? 0)
+    }
+
+    func degrees(at instant: TimeInterval, takeUp: Bool) -> Double {
+        // The smaller take-up pack turns faster at the same tape speed.
+        let rate = takeUp ? 56.8 : 40.0
+        return (seconds(at: instant) * rate + (takeUp ? 60 : 0)).truncatingRemainder(dividingBy: 360)
+    }
+}
+
 @MainActor final class RecorderStorage:ObservableObject {
     @Published private(set) var space:StorageReading?
     @Published private(set) var updated:Date?
     @Published private(set) var connected=false
     @Published private(set) var busy=false
-    @Published private(set) var inRecording=false
+    @Published private(set) var transport = TapeTransport()
+    var inRecording: Bool { transport.running }
     @Published private(set) var stale=false
     private var device:RecorderAccess?
     private var archive:ArchiveModel?
@@ -78,7 +102,7 @@ struct StorageReport {
         detach()
         self.device=device;self.archive=archive
         display(report)
-        connected=true;inRecording=report.recording==true
+        connected=true;transport.setRunning(report.recording == true)
         if !inRecording && (archive?.automatic==true || space==nil) {refresh()}
     }
     private func cancel() {
@@ -90,18 +114,18 @@ struct StorageReport {
     func detach() {
         cancel()
         archive?.detached()
-        archive=nil;device=nil;connected=false;inRecording=false
+        archive=nil;device=nil;connected=false;transport.setRunning(false)
         currentID=nil;space=nil;updated=nil;stale=false
     }
     func started(_ id:UInt32) {
         guard connected else {return}
         cancel()
-        currentID=id;inRecording=true
+        currentID=id;transport.setRunning(true)
     }
     func stopped(finalized:Bool=true) {
         guard connected else {return}
         let last=currentID
-        currentID=nil;inRecording=false
+        currentID=nil;transport.setRunning(false)
         cancel()
         schedule(delay:settle,expected:finalized ? last : nil)
     }
