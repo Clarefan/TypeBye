@@ -1,18 +1,83 @@
 <p align="center">
-  <img src="docs/icon.png" width="112" alt="TypeBye，带橙色录音灯的 fn 键">
+  <img src="docs/typebye.jpg" width="940" alt="TypeBye for macOS. Tap Fn. Speak. Tap again. The reel-to-reel panel shows recording time, microphone level and backup progress.">
 </p>
-<h1 align="center">TypeBye</h1>
-<p align="center"><strong>说完，按一下 Fn。文字就落在光标处。</strong></p>
-<p align="center">安克 AI 录音豆 · Mac 本地听写 · 录音备份</p>
-<p align="center"><a href="#安装">安装</a>　·　<a href="#第一次使用">第一次使用</a>　·　<a href="docs/transcribe.md">会后转录</a>　·　<a href="docs/english.md">English</a></p>
 
 <p align="center">
-  <img src="docs/listening.png" width="355" alt="TypeBye 收音时的双盘、指针电平表和居中计时器">
-  <img src="docs/pair.png" width="355" alt="TypeBye 连接面板，核对设备尾号后连接">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#dictate-on-your-mac">Dictation</a> ·
+  <a href="#meetings-and-backups">Meetings</a> ·
+  <a href="https://github.com/Clarefan/TypeBye/releases/tag/v1.2.1">v1.2.1 source</a> ·
+  <a href="#中文">中文</a>
 </p>
-<p align="center"><sub>用模拟设备和音量数据渲染的界面预览</sub></p>
 
-TypeBye 把 soundcore Work（D3200，含安克 AI 录音豆飞书版）接到 Mac。把它夹在领口，点进编辑器、聊天框或文档，就能用语音输入。开会时按侧键录音，散会再按一次，稍后再决定哪段需要文字稿。
+# TypeBye
+
+Clip a **soundcore Work (D3200)** to your collar and dictate into a Mac text field. TypeBye runs Qwen3-ASR 0.6B locally and can back up the recorder’s audio to your Mac. The Feishu edition of the Anker AI Recorder is supported on compatible firmware.
+
+**The side button controls recording. Fn controls dictation.** You can dictate a short note while a meeting keeps recording, or record the whole meeting without touching the keyboard.
+
+## Quick start
+
+You’ll need macOS 26 or later, Xcode 26 or its Command Line Tools, and an Apple Silicon Mac for local Qwen. This is a **source release**. The first build downloads about 2 GB of verified dependencies and models. Allow 6 GB of free space for the build and caches.
+
+```sh
+git clone https://github.com/Clarefan/TypeBye.git
+cd TypeBye
+bash build.sh
+open dist/local/TypeBye.app
+```
+
+To skip model downloads, run `bash build.sh --system-only` and open `dist/system/TypeBye.app`. For macOS Dictation or wireless mic output to a call, install [BlackHole 2ch](https://existential.audio/blackhole/) and select it as the input. Local Qwen works directly with the recorder.
+
+## Dictate on your Mac
+
+<p align="center">
+  <img src="docs/pair-en.png" width="326" alt="Choose the recorder by its identifying suffix before connecting">
+  &nbsp;
+  <img src="docs/dictation.gif" width="346" alt="The reels turn as the recorder runs. Tap Fn to switch from ready to dictating, then tap again to transcribe.">
+</p>
+<p align="center"><sub>Native macOS views rendered with simulated recorder data.</sub></p>
+
+1. **Connect first.** Allow Bluetooth access. Search, check the device suffix and connect. Disconnect any phone app already using the recorder.
+2. **Enable Fn.** Give TypeBye Accessibility access under System Settings → Privacy & Security. Rebuilding the app can require a fresh grant. You can leave Fn off for backups alone.
+3. **Press the side button.** When the orange light comes on and the panel says **Fn ready**, click in an editable field. Tap <kbd>Fn</kbd>, speak, then tap <kbd>Fn</kbd> again within 120 seconds. Keep the cursor there. Qwen inserts the words without touching the clipboard or pressing Return.
+4. **Stop with the side button.** Check that the orange light goes out. The recorder saves audio between dictations, even if you close the app.
+
+If the recorder was already running when you connected, keep recording for one continuous file. To start dictating now, stop with the side button, wait for the light to go out and press it again. This creates a second file.
+
+Use the gear menu for English, Simplified Chinese, Japanese or the system language. Qwen detects speech automatically, or you can choose English, Chinese or Japanese independently. macOS Dictation follows the system keyboard settings.
+
+## Meetings and backups
+
+| Task | What to do |
+| --- | --- |
+| Record a meeting | Get consent, then press the side button once to start and once to stop. The 120-second limit applies only to Fn dictation. |
+| Keep a second copy | Open **Recordings** and enable automatic backup for your device. It starts off. The first sync copies existing recordings. Later syncs pick up new ones after you stop or reconnect. Originals stay on the recorder. |
+| Find the audio | Keep the Mac awake until the counts match. Open the folder under **Recordings**. It contains 48 kHz mono Ogg Opus files, a catalog and a verification index. Times are shown in UTC+8. |
+| Get a transcript | Choose a verified backup and run [TypeByeTranscribe](docs/english.md#transcribe-one-backup). The local tool writes timestamped Markdown and can group voices within that recording. |
+
+**Privacy.** Store the audio, catalog and index together in a private folder. TypeBye does not upload recordings to Feishu. Its mobile app may sync the originals on reconnection. macOS Dictation and the apps receiving text have their own privacy settings. Share only redacted diagnostics in issues.
+
+[English guide](docs/english.md) · [Build and model details (中文)](Worker/BUILD.md) · [License](LICENSE) · [Credits](NOTICE)
+
+An independent derivative of [BeanMic](https://github.com/forrestchang/beanmic) and [OpenBean](https://github.com/imraywang/openbean). No affiliation with Anker, Feishu or Apple.
+
+---
+
+# 中文
+
+**TypeBye · 跟打字说拜拜。** 把安克 AI 录音豆夹在领口，按一下 Fn，说出想法，再按一下，文字就落在光标处。适用于 soundcore Work（D3200，含飞书版），具体支持情况取决于固件。
+
+[安装](#安装) · [第一次使用](#第一次使用) · [会后转录](docs/transcribe.md) · [常见问题](#常见问题) · [English](#typebye)
+
+<p align="center">
+  <img src="docs/listening.png" width="346" alt="双盘转动表示录音中，Fn 就绪时可以听写">
+  &nbsp;
+  <img src="docs/idle.png" width="346" alt="已连接，按录音豆侧键开始录音">
+</p>
+<p align="center"><sub>用模拟设备数据渲染的 macOS 原生界面。左图正在录音，右图已连接待机。</sub></p>
+
+**侧键控制录音，Fn 控制听写。** 开会时只用侧键就可以录完整场。想顺手记一句话，也能在录音期间用 Fn 输入。
 
 | 想做什么 | 怎么用 |
 | --- | --- |
@@ -24,7 +89,7 @@ TypeBye 把 soundcore Work（D3200，含安克 AI 录音豆飞书版）接到 Ma
 
 ## 安装
 
-推荐 Apple Silicon Mac、macOS 26 或更新版本、Xcode 26 或对应的命令行工具。点击右上角齿轮，可将界面设为简体中文、English、日本語或跟随系统。Qwen 听写默认自动识别，也可单独指定中文、英语或日语。macOS 听写语言由系统键盘设置管理。
+需要 macOS 26 或更新版本，以及 Xcode 26 或对应的命令行工具。本机 Qwen 听写需要 Apple Silicon。点击右上角齿轮，可将界面设为简体中文、English、日本語或跟随系统。Qwen 听写默认自动识别，也可单独指定中文、英语或日语。macOS 听写语言由系统键盘设置管理。
 
 这是源码发行版。首次构建约需下载 2 GB，预留 6 GB 以上空间给缓存、编译文件和应用。模型、Python 与依赖独立下载并校验，系统 Python 环境保持不变。
 
@@ -65,13 +130,6 @@ open dist/local/TypeBye.app
 **输入框没有出字**　等到「Fn 就绪」，确认普通输入框有光标，检查其他工具是否抢占 Fn。在齿轮菜单中可选择逐字输入、应用直送或辅助功能。切换至 macOS 听写时还需选择 BlackHole 2ch 作为听写麦克风。
 
 **备份没完成**　检查「录音目录」的状态和磁盘空间。录音豆空闲后再同步。不要重命名目录内的文件、替换索引或覆盖原件。
-
-<details>
-<summary>查看连接前和待机状态</summary>
-
-<img src="docs/pair.png" width="330" alt="搜索录音豆"> <img src="docs/idle.png" width="330" alt="连接成功，等待按侧键开始">
-
-</details>
 
 ## 项目来源
 

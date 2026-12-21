@@ -1,12 +1,14 @@
-# TypeBye
+# TypeBye for Mac
+
+[Home](../README.md) · [中文](../README.md#中文)
 
 **Tap Fn, speak, tap again.** TypeBye turns a soundcore Work recorder (D3200) into a dictation device for your Mac. Record a meeting with the physical side button and choose later whether to transcribe it. Use the gear icon to choose English, Japanese, Simplified Chinese or the system language. Qwen detects the spoken language by default. You can also choose Chinese, English or Japanese independently of the interface.
 
-[中文说明](../README.md) · [Build details](../Worker/BUILD.md) · [Transcription CLI](transcribe.md)
+[Build details](../Worker/BUILD.md) · [Transcription CLI](transcribe.md)
 
 ## Build on your Mac
 
-Use an Apple Silicon Mac on macOS 26 or later with Xcode 26 or its command line tools. This is a source release. The first build downloads about 2 GB of pinned assets with SHA-256 verification. Allow at least 6 GB for downloads, compilation and the app.
+Use macOS 26 or later with Xcode 26 or its Command Line Tools. The default Qwen build requires Apple Silicon. This is a source release. The first build downloads about 2 GB of pinned assets with SHA-256 verification. Allow at least 6 GB for downloads, compilation and the app.
 
 ```sh
 git clone https://github.com/Clarefan/TypeBye.git
@@ -24,7 +26,25 @@ The default build runs Qwen3-ASR 0.6B on your Mac. It includes a separate transc
 3. For meetings, use the side button. When the panel says “Fn to dictate”, you can dictate without interrupting the recording. Connect before starting the recording if you plan to dictate. If you connected mid-recording, stop with the side button, wait for the orange light to go out, then press it again to begin a new recording with Fn available. This creates two files. You can keep recording without dictation to preserve one continuous file. **The device continues recording between Fn taps.** Press the side button to stop and check that the orange light goes out. Disconnecting the app does not stop hardware recording.
 4. For one-way backup, open the recording directory and enable automatic backup for your device. This copies existing and future recordings. Keep the computer awake and connected until the count is complete. Files are stored under `~/Library/Application Support/TypeBye/Recordings/` as ordinary Ogg Opus files. The time display uses China Standard Time (UTC+8).
 
-For a verified backup, run `dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe "/absolute/path/to/recording.opus" "$HOME/Documents/notes.md" --speakers`. Add `--language en`, `--language ja` or `--language zh` to specify the spoken language. The default is `auto`. Keep the original file next to its index. Use a new output path. Labels such as A and B are estimates within one recording. They do not identify people.
+## Transcribe one backup
+
+From the repository root, substitute the filename shown in **Recordings**. Use a new output file outside the source tree. The helper checks the backup against its index before transcription.
+
+```sh
+archive="$HOME/Library/Application Support/TypeBye/Recordings"
+tool="./dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe"
+"$tool" "$archive/your-recording.opus" "$HOME/Documents/meeting.md" --speakers
+```
+
+- Omit `--speakers` for a timestamped transcript without speaker labels.
+- Use `--speakers` to estimate the number of speakers, or `--speakers 3` to specify a count between 2 and 12. Letters group similar voices within a single file. Overlap and background noise can cause mistakes. The helper does not identify people.
+- Add `--language en`, `--language ja` or `--language zh` to set the spoken language. The default is `auto`.
+
+## Troubleshooting
+
+- **No levels.** Connect before starting a new recording. Some firmware versions require an existing authorized pairing. Keep the original pairing intact.
+- **No text.** Focus a regular text field, check for other Fn shortcuts and review Accessibility access for the current build. If a stale permission remains after rebuilding, remove only the old TypeBye entry and add the current app.
+- **Backup interrupted.** Stop recording when ready, reconnect and retry. Keep the original filenames and index together.
 
 Ask participants for consent before recording. TypeBye does not upload recordings to Feishu. The official mobile app may sync recordings when it reconnects. System dictation and any app receiving the text have their own privacy settings.
 
