@@ -1,0 +1,155 @@
+import Foundation
+import Testing
+import OpenBeanKit
+@testable import TypeBye
+
+private let original = RecordingFile(id: 50,endTime: 73,durationMs:23_000)
+private let sample = RecordingFile(id: 100,endTime:110,durationMs:10_000)
+private enum SimError: Error { case fail }
+
+@MainActor private final class TestRecorder: RecorderAccess {
+    var files = [original]
+    var space = StorageReading(totalKB:62_500_000, freeKB:60_000_000)
+    var recording: Bool? = false
+    var reads = 0
+    var downloads=[UInt32]()
+    var incomplete=false
+    func fetch(_ f:RecordingFile,progress:@escaping(Int,Int)->Void) async throws -> [UInt8] {
+        downloads.append(f.id)
+        return [UInt8](repeating:22,count:f.audioBytes-(incomplete ? 160 : 0))
+    }
+    var listError = false
+    var reportError = false
+    func report() async throws -> StorageReport {
+        if reportError { throw SimError.fail }
+        return StorageReport(space:space,recording:recording)
+    }
+    func catalogue() async throws -> [RecordingFile] {
+        reads += 1
+        if listError { throw SimError.fail }
+        return files
+    }
+}
+@Test func capacityBounds() {
+    #expect(StorageReading(totalKB:0,freeKB:0) == nil)
+    #expect(StorageReading(totalKB:1,freeKB:2) == nil)
+    #expect(StorageReading(totalKB:.max,freeKB:0) == nil)
+    #expect(StorageReading(totalKB:62_500_000,freeKB:62_500_000)?.total == "64.00 GB")
+    #expect(StorageReading(totalKB:62_500_000,freeKB:0)?.usedFraction == 1)
+    #expect(StorageReading(totalKB:100,freeKB:25)?.usedFraction == 0.75)
+}
+import SwiftUI
+
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"] != nil))
+func renderPreview() async throws {
+    let directory = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TYPEBYE_PREVIEW_DIR"]!)
+    let archiveDir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:archiveDir)}
+    let r = Receiver(archiveDirectory:archiveDir,previewEngine:.qwen)
+    let device = TestRecorder()
+    device.space = StorageReading(totalKB:61_075_000, freeKB:61_041_000)
+    r.driver = true
+    r.accessibility = true
+    func render(_ name: String, dark: Bool = false) throws {
+        let view = Panel(r:r).environment(\.colorScheme,dark ? .dark : .light)
+        let renderer = ImageRenderer(content:view)
+        renderer.scale = 2
+        let bitmap = NSBitmapImageRep(cgImage:try #require(renderer.cgImage))
+        let data = try #require(bitmap.representation(using:.png,properties:[:]))
+        try data.write(to:directory.appendingPathComponent(name+".png"))
+    }
+    try render("pair")
+    r.connected = true
+    let fake=MacArchive(dir:archiveDir,device:"sim")
+    _=try fake.update([sample],automatic:true)
+    _=try fake.store([UInt8](repeating:11,count:sample.audioBytes),file:sample)
+    r.archive.attach(key:"sim")
+    r.battery = 99
+    r.name = "soundcore Work"
+    r.storage.attach(device,report:StorageReport(space:device.space,recording:false))
+    await r.storage.waitUntilIdle()
+    try render("idle")
+    r.active = true; r.framesSeen = true; r.routed = true; r.watching = true
+    r.storage.started(501)
+    r.startedAt = Date().addingTimeInterval(-128)
+    for i in 0..<84 {
+        let x = Double(i)
+        let envelope = 0.38 + 0.29 * sin(x * 0.36) + 0.12 * cos(x * 0.71)
+        r.history.append(min(1,max(0.07,envelope + 0.22 * sin(17*x))))
+    }
+    try render("listening")
+    try render("dark",dark:true)
+}
+
+@MainActor @Test func newRecordingIsBackedUpOnceAfterStop() async throws {
+    let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:dir)}
+    let a=ArchiveModel(directory:dir)
+    let store=RecorderStorage(settle:0)
+    let device=TestRecorder()
+    a.attach(key:"test")
+    a.enable(true)
+    store.attach(device,report:StorageReport(space:device.space,recording:false),archive:a)
+    await store.waitUntilIdle()
+    #expect(a.savedCount==1 && device.downloads==[original.id])
+    store.started(sample.id)
+    device.files.insert(sample,at:0)
+    for _ in 0..<30 {
+        store.refresh()
+        await store.waitUntilIdle()
+    }
+    #expect(device.downloads==[original.id])
+    store.stopped()
+    await store.waitUntilIdle()
+    store.refresh();await store.waitUntilIdle()
+    #expect(a.savedCount==2 && device.downloads==[original.id,sample.id])
+    #expect(device.files==[sample,original])
+    device.files=[sample]
+    store.refresh();await store.waitUntilIdle()
+    #expect(a.savedCount==2)
+    store.detach()
+    #expect(ArchiveModel(directory:dir).savedCount==2)
+}
+@MainActor @Test func aPartialCopyIsRetriedAndNeverCommitted() async throws {
+    let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:dir)}
+    let a=ArchiveModel(directory:dir)
+    let store=RecorderStorage(settle:0)
+    let device=TestRecorder()
+    device.incomplete=true
+    a.attach(key:"test");a.enable(true)
+    store.attach(device,report:StorageReport(space:device.space,recording:false),archive:a)
+    await store.waitUntilIdle()
+    #expect(a.problem && a.savedCount==0 && device.files==[original])
+    device.incomplete=false
+    store.refresh()
+    await store.waitUntilIdle()
+    #expect(!a.problem && a.savedCount==1 && device.downloads==[original.id,original.id])
+    #expect(device.files==[original])
+}
+@MainActor @Test func pausedBackupSkipsAllRecordings() async {
+    let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:dir)}
+    let a=ArchiveModel(directory:dir)
+    let store=RecorderStorage(settle:0)
+    let device=TestRecorder()
+    a.attach(key:"test");a.enable(true);a.enable(false)
+    store.attach(device,report:StorageReport(space:device.space,recording:false),archive:a)
+    store.started(sample.id)
+    device.files.append(sample)
+    store.stopped()
+    await store.waitUntilIdle()
+    #expect(device.files==[original,sample] && device.downloads.isEmpty && device.reads==0)
+}
+
+@MainActor @Test func archiveLivesOutsideTheCheckout() {
+    let url=ArchiveModel.defaultDirectory
+    #expect(url.deletingLastPathComponent().deletingLastPathComponent()==URL.applicationSupportDirectory)
+    #expect(url.lastPathComponent=="Recordings")
+}
+@MainActor @Test func lightweightBuildUsesMacDictation() {
+    #expect(Receiver.preferredEngine(saved:VoiceEngine.qwen.rawValue,installed:false) == .apple)
+    #expect(Receiver.preferredEngine(saved:nil,installed:false) == .apple)
+    #expect(Receiver.preferredEngine(saved:nil,installed:true) == .qwen)
+    #expect(Receiver.preferredEngine(saved:VoiceEngine.apple.rawValue,installed:true) == .apple)
+}
