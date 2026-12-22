@@ -12,13 +12,19 @@
 
 # TypeBye
 
-Clip a **soundcore Work (D3200)** to your collar and dictate into a Mac text field. TypeBye runs Qwen3-ASR 0.6B locally and can back up the recorder’s audio to your Mac. The Feishu edition of the Anker AI Recorder is supported on compatible firmware.
+Clip a **soundcore Work (D3200)** to your collar and dictate into a Mac text field. TypeBye runs Qwen3-ASR 0.6B locally and can back up the recorder’s audio to your Mac.
+
+**No hacking or flashing required.** TypeBye connects over Bluetooth without resetting the recorder or unlinking it from Feishu. We tested dictation and backups on the Feishu edition running firmware **04.92**. Other firmware versions may have different authentication requirements.
 
 **The side button controls recording. Fn controls dictation.** You can dictate a short note while a meeting keeps recording, or record the whole meeting without touching the keyboard.
 
 ## Quick start
 
 You’ll need macOS 26 or later, Xcode 26 or its Command Line Tools, and an Apple Silicon Mac for local Qwen. This is a **source release**. The first build downloads about 2 GB of verified dependencies and models. Allow 6 GB of free space for the build and caches.
+
+You can run the commands below or give Codex this prompt on your Mac.
+
+> Help me build and open TypeBye from https://github.com/Clarefan/TypeBye on this Mac. Check the prerequisites first, then follow the README. Walk me through Bluetooth and Accessibility permissions and my first Fn dictation.
 
 ```sh
 git clone https://github.com/Clarefan/TypeBye.git
@@ -38,7 +44,7 @@ To skip model downloads, run `bash build.sh --system-only` and open `dist/system
 </p>
 <p align="center"><sub>Native macOS views rendered with simulated recorder data.</sub></p>
 
-1. **Connect first.** Allow Bluetooth access. Search, check the device suffix and connect. Disconnect any phone app already using the recorder.
+1. **Connect in TypeBye first.** Take the recorder out of its case and place it near your Mac. Allow Bluetooth access, click **Find recorder**, check the device suffix and click **Connect**. If your phone is using the recorder, temporarily turn off Bluetooth on the phone and try again. Leave Bluetooth on your Mac enabled.
 2. **Enable Fn.** Give TypeBye Accessibility access under System Settings → Privacy & Security. Rebuilding the app can require a fresh grant. You can leave Fn off for backups alone.
 3. **Press the side button.** When the orange light comes on and the panel says **Fn ready**, click in an editable field. Tap <kbd>Fn</kbd>, speak, then tap <kbd>Fn</kbd> again within 120 seconds. Keep the cursor there. Qwen inserts the words without touching the clipboard or pressing Return.
 4. **Stop with the side button.** Check that the orange light goes out. The recorder saves audio between dictations, even if you close the app.
@@ -66,7 +72,9 @@ An independent derivative of [BeanMic](https://github.com/forrestchang/beanmic) 
 
 # 中文
 
-**TypeBye · 跟打字说拜拜。** 把安克 AI 录音豆夹在领口，按一下 Fn，说出想法，再按一下，文字就落在光标处。适用于 soundcore Work（D3200，含飞书版），具体支持情况取决于固件。
+**TypeBye · 跟打字说拜拜。** 把安克 AI 录音豆夹在领口，按一下 Fn，说出想法，再按一下，文字就落在光标处。
+
+**不用自己破解录音豆，也不用刷机、重置或解绑飞书。** TypeBye 已经内置蓝牙连接功能，在 Mac 上装好后就能搜索录音豆。飞书版 soundcore Work（D3200）固件 **04.92** 已实测可听写、可备份。其他固件的认证要求可能不同。
 
 [安装](#安装) · [第一次使用](#第一次使用) · [会后转录](docs/transcribe.md) · [常见问题](#常见问题) · [English](#typebye)
 
@@ -93,6 +101,10 @@ An independent derivative of [BeanMic](https://github.com/forrestchang/beanmic) 
 
 这是源码发行版。首次构建约需下载 2 GB，预留 6 GB 以上空间给缓存、编译文件和应用。模型、Python 与依赖独立下载并校验，系统 Python 环境保持不变。
 
+可以自己运行下方命令，也可以把这段话发给 Mac 上的 Codex。
+
+> 请帮我在这台 Mac 上编译并打开 TypeBye。先检查安装环境，再按 <https://github.com/Clarefan/TypeBye> 的 README 操作。打开后，带我完成蓝牙和辅助功能授权，试一次 Fn 听写。
+
 ```sh
 git clone https://github.com/Clarefan/TypeBye.git
 cd TypeBye
@@ -104,7 +116,7 @@ open dist/local/TypeBye.app
 
 ## 第一次使用
 
-1. 取出录音豆，放到 Mac 旁。打开 TypeBye，允许蓝牙访问。点「搜索录音豆」，核对名称和设备尾号。找到多台时，选择自己的录音豆，再点「连接」。同一时间只让一个应用连接录音豆。
+1. **先在 TypeBye 里连接。** 从充电舱取出录音豆，放在 Mac 旁。打开 TypeBye，允许蓝牙访问，点「搜索录音豆」，核对名称和设备尾号，选中自己的录音豆并点「连接」。如果手机正在占用连接，暂时关闭手机蓝牙再试，Mac 蓝牙保持开启。
 2. 想用 Fn 听写，点「打开授权」，在「系统设置 → 隐私与安全性 → 辅助功能」中允许 TypeBye。只备份录音时可关闭 Fn 单键听写。
 3. 先连接，再按录音豆侧键。橙灯亮起，双盘开始转动，指针跟随音量摆动。等左侧旋钮显示「Fn 就绪」后，在普通输入框中轻按一次 Fn，松开后说话。再次轻按 Fn，保持光标位置，等待出字。TypeBye 不会按回车或写入剪贴板。
 4. 用完后按侧键，确认橙灯熄灭。**Fn 只控制听写。只要设备在录音，两次听写之间的声音也会保存在录音豆上。** 关闭应用或断开蓝牙不会替你停录。
