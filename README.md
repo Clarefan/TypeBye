@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-1.2.1-arm64.dmg">Download for Mac (DMG)</a></strong> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#dictate-on-your-mac">Dictation</a> ·
   <a href="#meetings-and-backups">Meetings</a> ·
-  <a href="https://github.com/Clarefan/TypeBye/releases/tag/v1.2.1">v1.2.1 source</a> ·
   <a href="#中文">中文</a>
 </p>
 
@@ -20,7 +20,21 @@ Clip a **soundcore Work (D3200)** to your collar and dictate into a Mac text fie
 
 ## Quick start
 
-You’ll need macOS 26 or later, Xcode 26 or its Command Line Tools, and an Apple Silicon Mac for local Qwen. This is a **source release**. The first build downloads about 2 GB of verified dependencies and models. Allow 6 GB of free space for the build and caches.
+**[Download TypeBye for Mac · 1.61 GB](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-1.2.1-arm64.dmg)** · Apple Silicon · macOS 26 or later
+
+The full DMG includes Qwen3-ASR 0.6B, recording backups and a command-line tool for meeting transcripts with optional speaker grouping. No Xcode, Python installation or extra model download is needed. Qwen works directly with the recorder.
+
+[TypeBye Lite · 3.1 MB](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-Lite-1.2.1-arm64.dmg) supports backups and macOS Dictation. It omits Qwen and the transcription tool. For macOS Dictation or virtual microphone output in either edition, install [BlackHole 2ch](https://existential.audio/blackhole/) separately and select it as the input.
+
+1. Choose one edition. Open the DMG, drag **TypeBye** into **Applications**, then eject the disk image.
+2. Open **TypeBye** from Applications. Allow Bluetooth to connect and grant Accessibility access if you want to use Fn. You may need to grant it again after an update.
+
+**First launch.** The app is ad hoc signed and has not been notarized by Apple. If macOS cannot verify the developer, only proceed if you trust the source and the [SHA-256 checksum](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/SHA256SUMS.txt) matches. Follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **System Settings → Privacy & Security → Open Anyway**. Stop if macOS reports damage or malware.
+
+<details>
+<summary>Optional · Build from source</summary>
+
+Building requires macOS 26 or later and Xcode 26 or its Command Line Tools. Local Qwen requires Apple Silicon. The first build downloads about 2 GB of verified dependencies and models. Allow 6 GB of free space for the build and caches.
 
 You can run the commands below or give Codex this prompt on your Mac.
 
@@ -34,6 +48,8 @@ open dist/local/TypeBye.app
 ```
 
 To skip model downloads, run `bash build.sh --system-only` and open `dist/system/TypeBye.app`. For macOS Dictation or wireless mic output to a call, install [BlackHole 2ch](https://existential.audio/blackhole/) and select it as the input. Local Qwen works directly with the recorder.
+
+</details>
 
 ## Dictate on your Mac
 
@@ -76,7 +92,7 @@ An independent derivative of [BeanMic](https://github.com/forrestchang/beanmic) 
 
 **不用自己破解录音豆，也不用刷机、重置或解绑飞书。** TypeBye 已经内置蓝牙连接功能，在 Mac 上装好后就能搜索录音豆。飞书版 soundcore Work（D3200）固件 **04.92** 已实测可听写、可备份。其他固件的认证要求可能不同。
 
-[安装](#安装) · [第一次使用](#第一次使用) · [会后转录](docs/transcribe.md) · [常见问题](#常见问题) · [English](#typebye)
+**[下载 Mac 版 DMG](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-1.2.1-arm64.dmg)** · [安装](#安装) · [第一次使用](#第一次使用) · [会后转录](docs/transcribe.md) · [常见问题](#常见问题) · [English](#typebye)
 
 <p align="center">
   <img src="docs/listening.png" width="346" alt="双盘转动表示录音中，Fn 就绪时可以听写">
@@ -97,9 +113,21 @@ An independent derivative of [BeanMic](https://github.com/forrestchang/beanmic) 
 
 ## 安装
 
-需要 macOS 26 或更新版本，以及 Xcode 26 或对应的命令行工具。本机 Qwen 听写需要 Apple Silicon。点击右上角齿轮，可将界面设为简体中文、English、日本語或跟随系统。Qwen 听写默认自动识别，也可单独指定中文、英语或日语。macOS 听写语言由系统键盘设置管理。
+**[下载 TypeBye 完整版 · 1.61 GB](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-1.2.1-arm64.dmg)** · 适用于搭载 Apple 芯片的 Mac，需 macOS 26 或更新版本
 
-这是源码发行版。首次构建约需下载 2 GB，预留 6 GB 以上空间给缓存、编译文件和应用。模型、Python 与依赖独立下载并校验，系统 Python 环境保持不变。
+完整版内置 Qwen3-ASR 0.6B，支持本地听写和录音备份。会后可用随附的命令行工具转写录音、区分发言人。无需编译、安装 Python 或另外下载模型。用 Qwen 听写无需虚拟声卡。
+
+[下载轻量版 · 3.1 MB](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/TypeBye-Lite-1.2.1-arm64.dmg)，适合只需备份或使用 macOS 听写的用户。轻量版不含 Qwen 和会后转写工具。无论选择哪个版本，使用 macOS 听写或虚拟麦克风时都需要另装 [BlackHole 2ch](https://existential.audio/blackhole/) 并选它作为输入。
+
+1. 两个版本任选一个。打开 DMG，把 **TypeBye** 拖到「应用程序」，然后推出磁盘映像。
+2. 从「应用程序」打开 **TypeBye**，允许蓝牙访问。要用 Fn 听写，再授予「辅助功能」权限。更新后可能需要重新授权。
+
+**首次打开**　应用采用临时签名，尚未通过 Apple 公证。如果 macOS 提示无法验证开发者，请仅在信任来源且核对 [SHA-256 校验值](https://github.com/Clarefan/TypeBye/releases/download/v1.2.1/SHA256SUMS.txt) 一致后，按 [Apple 说明](https://support.apple.com/zh-cn/102445) 在「系统设置 → 隐私与安全性」中选择「仍要打开」。如果系统提示应用已损坏或含有恶意软件，请停止安装。
+
+<details>
+<summary>可选 · 从源码编译</summary>
+
+编译需要 macOS 26 或更新版本，以及 Xcode 26 或对应的命令行工具。本机 Qwen 听写需要 Apple Silicon。首次构建约需下载 2 GB，预留 6 GB 以上空间给缓存、编译文件和应用。模型、Python 与依赖独立下载并校验，系统 Python 环境保持不变。
 
 可以自己运行下方命令，也可以把这段话发给 Mac 上的 Codex。
 
@@ -114,12 +142,16 @@ open dist/local/TypeBye.app
 
 也可以把生成的 `TypeBye.app` 拖到「应用程序」。应用在本机进行临时签名，重新构建后 macOS 可能要求重新授权。只想用系统听写或录音备份，可选 [轻量构建](Worker/BUILD.md)。这里也有依赖来源、版本和构建故障排查。
 
+</details>
+
 ## 第一次使用
 
 1. **先在 TypeBye 里连接。** 从充电舱取出录音豆，放在 Mac 旁。打开 TypeBye，允许蓝牙访问，点「搜索录音豆」，核对名称和设备尾号，选中自己的录音豆并点「连接」。如果手机正在占用连接，暂时关闭手机蓝牙再试，Mac 蓝牙保持开启。
 2. 想用 Fn 听写，点「打开授权」，在「系统设置 → 隐私与安全性 → 辅助功能」中允许 TypeBye。只备份录音时可关闭 Fn 单键听写。
 3. 先连接，再按录音豆侧键。橙灯亮起，双盘开始转动，指针跟随音量摆动。等左侧旋钮显示「Fn 就绪」后，在普通输入框中轻按一次 Fn，松开后说话。再次轻按 Fn，保持光标位置，等待出字。TypeBye 不会按回车或写入剪贴板。
 4. 用完后按侧键，确认橙灯熄灭。**Fn 只控制听写。只要设备在录音，两次听写之间的声音也会保存在录音豆上。** 关闭应用或断开蓝牙不会替你停录。
+
+点击右上角齿轮，可将界面设为简体中文、English、日本語或跟随系统。Qwen 听写默认自动识别，也可单独指定中文、英语或日语。macOS 听写语言由系统键盘设置管理。
 
 双盘转动时，录音豆正在录音。右边显示「按 Fn 听写」时，可以边录会议边输入。再次按 Fn 只结束听写，会议录音继续。如果连接前就已开始录音，想用 Fn 请按侧键停录，等橙灯熄灭后再按一次开始新录音。这样会分成两段。需要完整的会议录音时可以继续录到散会。三个旋钮从左到右分别用于开关 Fn 听写、切换模型、打开录音目录。
 

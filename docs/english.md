@@ -6,9 +6,11 @@
 
 [Build details](../Worker/BUILD.md) · [Transcription CLI](transcribe.md)
 
-## Build on your Mac
+[Download and install TypeBye for Apple Silicon](../README.md#quick-start) on macOS 26 or later. Choose the full DMG for local Qwen dictation and meeting transcripts.
 
-Use macOS 26 or later with Xcode 26 or its Command Line Tools. The default Qwen build requires Apple Silicon. This is a source release. The first build downloads about 2 GB of pinned assets with SHA-256 verification. Allow at least 6 GB for downloads, compilation and the app.
+## Build on your Mac (optional)
+
+Use macOS 26 or later with Xcode 26 or its Command Line Tools. The default Qwen build requires Apple Silicon. The first build downloads about 2 GB of pinned assets with SHA-256 verification. Allow at least 6 GB for downloads, compilation and the app.
 
 ```sh
 git clone https://github.com/Clarefan/TypeBye.git
@@ -28,11 +30,11 @@ The default build runs Qwen3-ASR 0.6B on your Mac. It includes a separate transc
 
 ## Transcribe one backup
 
-From the repository root, substitute the filename shown in **Recordings**. Use a new output file outside the source tree. The helper checks the backup against its index before transcription.
+Use the full version in Applications. For a source build, replace `/Applications/` with `./dist/local/` from the repository root. Substitute the filename shown in **Recordings**. Use a new output file outside the source tree. The helper checks the backup against its index before transcription.
 
 ```sh
 archive="$HOME/Library/Application Support/TypeBye/Recordings"
-tool="./dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe"
+tool="/Applications/TypeBye.app/Contents/Helpers/TypeByeTranscribe"
 "$tool" "$archive/your-recording.opus" "$HOME/Documents/meeting.md" --speakers
 ```
 

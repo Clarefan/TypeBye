@@ -1,5 +1,7 @@
 # 选一段录音，生成会议稿
 
+请先安装 [TypeBye 完整版](../README.md#安装)。轻量版不含转写工具。
+
 录音时只需要侧键。会后打开「录音目录」，找到会议开始时间和时长，确认状态为「已备份」。点「打开文件夹」查看文件名。TypeBye 没有自动整场转写或自动发送功能。
 
 ## 让 Codex 帮忙
@@ -16,11 +18,11 @@
 
 ## 自己运行
 
-以下示例在仓库根目录运行。把 `录音文件名.opus` 换成实际文件名。输出路径须为尚不存在的 Markdown 文件。
+以下示例适用于安装到「应用程序」的完整版。从源码构建时，在仓库根目录运行，将工具路径中的 `/Applications/` 换成 `./dist/local/`。把 `录音文件名.opus` 换成实际文件名。输出路径须为尚不存在的 Markdown 文件。
 
 ```sh
 archive="$HOME/Library/Application Support/TypeBye/Recordings"
-tool="./dist/local/TypeBye.app/Contents/Helpers/TypeByeTranscribe"
+tool="/Applications/TypeBye.app/Contents/Helpers/TypeByeTranscribe"
 "$tool" "$archive/录音文件名.opus" "$HOME/Documents/会议稿.md" --speakers
 ```
 
